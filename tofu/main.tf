@@ -4,6 +4,12 @@ locals {
     Purpose   = "integration-test"
     ManagedBy = "opentofu"
   }
+
+  agent_tags = {
+    Project   = "dashboards"
+    Purpose   = "agent-vm"
+    ManagedBy = "opentofu"
+  }
 }
 
 # ---------------------------------------------------------------------------
@@ -76,10 +82,11 @@ resource "aws_security_group" "integration_test" {
 }
 
 # ---------------------------------------------------------------------------
-# Launch template + instance. The template carries the hardened baseline
-# (IMDSv2 required, encrypted root volume, instance profile, bootstrap);
-# the instance opts into nested virtualization so the bootc disk image
-# can be booted in an in-guest VM for display/geometry testing.
+# Launch templates + instances. The templates carry the hardened baseline
+# (IMDSv2 required, encrypted root volume, instance profile, bootstrap).
+# Hosts run on Graviton bare metal, which exposes /dev/kvm natively, so
+# the bootc disk image can be booted in an in-guest VM for
+# display/geometry testing without nested virtualization.
 # ---------------------------------------------------------------------------
 
 resource "aws_launch_template" "integration_test" {
@@ -132,13 +139,75 @@ resource "aws_instance" "integration_test" {
     version = "$Latest"
   }
 
-  cpu_options {
-    nested_virtualization = "enabled"
-  }
-
   vpc_security_group_ids = [aws_security_group.integration_test.id]
 
   tags = merge(local.tags, {
     Name = var.name_prefix
+  })
+}
+
+# ---------------------------------------------------------------------------
+# Standing agent VM (optional, count-gated by var.agent_vm_enabled). Same
+# hardened baseline as the integration-test host, with the agent
+# bootstrap (adds Node.js/pnpm and the GitLab Runner package) and its
+# own tag set.
+# ---------------------------------------------------------------------------
+
+resource "aws_launch_template" "agent" {
+  name_prefix   = "${var.name_prefix}-agent-"
+  image_id      = var.ami_id
+  instance_type = var.instance_type
+
+  key_name = var.ssh_key_name != "" ? var.ssh_key_name : null
+
+  iam_instance_profile {
+    name = aws_iam_instance_profile.instance.name
+  }
+
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
+
+  block_device_mappings {
+    device_name = "/dev/sda1"
+
+    ebs {
+      encrypted   = true
+      volume_type = "gp3"
+      volume_size = 60
+    }
+  }
+
+  user_data = filebase64("${path.module}/scripts/bootstrap-agent.sh")
+
+  tag_specifications {
+    resource_type = "instance"
+    tags          = local.agent_tags
+  }
+
+  tag_specifications {
+    resource_type = "volume"
+    tags          = local.agent_tags
+  }
+
+  tags = merge(local.agent_tags, {
+    Name = "${var.name_prefix}-agent-lt"
+  })
+}
+
+resource "aws_instance" "agent" {
+  count = var.agent_vm_enabled ? 1 : 0
+
+  launch_template {
+    id      = aws_launch_template.agent.id
+    version = "$Latest"
+  }
+
+  vpc_security_group_ids = [aws_security_group.integration_test.id]
+
+  tags = merge(local.agent_tags, {
+    Name = "${var.name_prefix}-agent"
   })
 }

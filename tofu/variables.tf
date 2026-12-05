@@ -11,14 +11,20 @@ variable "aws_account_id" {
 }
 
 variable "ami_id" {
-  description = "Rocky Linux 9 x86_64 AMI ID in the chosen region."
+  description = "Rocky Linux 10 (Official) aarch64 AMI ID in the chosen region, from AWS Marketplace product prod-3xyej43miofh4."
   type        = string
 }
 
 variable "instance_type" {
-  description = "EC2 instance type for the integration-test host. The default is an Intel family that supports nested virtualization, which the in-guest test VM requires."
+  description = "EC2 instance type for the hosts. The default is Graviton bare metal (c7g.metal): virtual Graviton instances do not expose virtualization extensions and nested virtualization is an Intel-only EC2 feature, so bare metal is required for KVM to boot the arm64 qcow2."
   type        = string
-  default     = "c7i.2xlarge"
+  default     = "c7g.metal"
+}
+
+variable "agent_vm_enabled" {
+  description = "Also provision the standing agent VM from the same launch template."
+  type        = bool
+  default     = false
 }
 
 variable "ssh_key_name" {

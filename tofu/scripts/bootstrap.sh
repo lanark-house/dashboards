@@ -1,5 +1,5 @@
 #!/bin/bash
-# Bootstrap for the EC2 integration-test host (Rocky Linux 9).
+# Bootstrap for the EC2 integration-test host (Rocky Linux 10).
 # Installs the container / VM / browser tooling the display-geometry
 # integration tests need and records tool versions to the log below.
 set -uo pipefail
