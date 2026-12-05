@@ -58,9 +58,18 @@ Set these on the project (Settings → CI/CD → Variables). No static AWS
 credentials are used anywhere; the pipeline exchanges a GitLab OIDC id
 token for temporary credentials.
 
+The exchange is gated by pipeline ref. Default-branch pipelines assume
+the write role (`GITLAB_CI_ROLE_ARN`), whose trust policy only accepts
+default-branch tokens, and a failed exchange fails the job. All other
+pipelines (merge requests, other branches, tags) assume the read-only
+plan role (`GITLAB_CI_PLAN_ROLE_ARN`) when it is set — a failed exchange
+there only logs a warning and the job continues without AWS
+credentials — and skip AWS authentication entirely when it is not set.
+
 | Variable | Notes |
 |---|---|
 | `GITLAB_CI_ROLE_ARN` | ARN of the IAM role the pipeline assumes via OIDC (see below). Masked. |
+| `GITLAB_CI_PLAN_ROLE_ARN` | ARN of the read-only plan role assumed on non-default-branch pipelines. Masked. Managed in tofu.iac (platforms/gitlab), like `GITLAB_CI_ROLE_ARN`. |
 | `TOFU_ENCRYPTION_PASSPHRASE` | Passphrase for OpenTofu state/plan encryption in CI. Masked, random, stored in a password manager. |
 | `TF_VAR_ami_id` | Rocky Linux 10 (Official) aarch64 AMI ID in the target region (AWS Marketplace product `prod-3xyej43miofh4`). |
 | `TF_VAR_aws_account_id` | AWS account ID; the provider refuses to run against any other account. |
