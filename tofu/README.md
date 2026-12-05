@@ -33,6 +33,25 @@ requests, plan on the default branch, and **apply and destroy as
 manual jobs** — destroy never runs automatically and never runs in
 merge-request or tag pipelines.
 
+### Feature flag: `agent_vm_enabled`
+
+Whether the standing agent VM is provisioned is controlled by the
+GitLab feature flag named `agent_vm_enabled` on this project — flip
+it under **Deploy → Feature Flags**. Before each plan, apply, and
+destroy, a hook script (`.gitlab/ci/hooks/`) resolves the flag into
+`TF_VAR_agent_vm_enabled`:
+
+1. A manually set `TF_VAR_agent_vm_enabled` (CI/CD variable or a
+   manual pipeline run) wins over the flag.
+2. Otherwise the flag's active state is read through the GitLab API,
+   using `FEATURE_FLAGS_TOKEN` when set and the job token otherwise.
+3. Any lookup failure defaults to `false` with a warning in the job
+   log; the lookup never fails the pipeline.
+
+If the job token cannot read feature flags in this project's
+configuration, set `FEATURE_FLAGS_TOKEN` to a token with read access
+to the project.
+
 ### CI/CD variables to set
 
 Set these on the project (Settings → CI/CD → Variables). No static AWS
@@ -45,6 +64,8 @@ token for temporary credentials.
 | `TOFU_ENCRYPTION_PASSPHRASE` | Passphrase for OpenTofu state/plan encryption in CI. Masked, random, stored in a password manager. |
 | `TF_VAR_ami_id` | Rocky Linux 10 (Official) aarch64 AMI ID in the target region (AWS Marketplace product `prod-3xyej43miofh4`). |
 | `TF_VAR_aws_account_id` | AWS account ID; the provider refuses to run against any other account. |
+| `FEATURE_FLAGS_TOKEN` | Optional. Token used to read the `agent_vm_enabled` feature flag if the job token cannot; see the feature flag section above. |
+| `TF_VAR_agent_vm_enabled` | Optional manual override for the feature flag; normally set by the pipeline from the flag. |
 
 ### AWS-side setup still needed
 

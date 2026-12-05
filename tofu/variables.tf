@@ -22,7 +22,7 @@ variable "instance_type" {
 }
 
 variable "agent_vm_enabled" {
-  description = "Also provision the standing agent VM from the same launch template."
+  description = "Also provision the standing agent VM from the same launch template. Driven by the GitLab feature flag of the same name: the pipeline resolves the flag into TF_VAR_agent_vm_enabled, and a manually set TF_VAR_agent_vm_enabled takes precedence over the flag."
   type        = bool
   default     = false
 }
