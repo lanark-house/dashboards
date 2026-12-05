@@ -12,8 +12,6 @@ include:
       state_name: dashboards-integration
       enable_id_tokens: true
       auto_define_backend: true
-      auto_encryption: true
-      auto_encryption_passphrase: $TOFU_ENCRYPTION_PASSPHRASE
       destroy_rules:
         - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
           when: manual

@@ -23,7 +23,12 @@ a bootstrap script that installs podman, Chromium, and git.
 
 State lives in the GitLab-managed Terraform/OpenTofu HTTP backend for
 this project (state name `dashboards-integration`), injected by the CI
-component; there is deliberately no backend block in this module.
+component; there is deliberately no backend block in this module. This
+module manages no secrets — AWS credentials are short-lived tokens
+from the OIDC exchange, and the state holds resource IDs, addresses,
+and configuration only — so the state is used without an additional
+encryption passphrase. If a secret ever enters the module, that
+decision gets revisited.
 
 ### Pipeline
 
@@ -70,7 +75,6 @@ credentials — and skip AWS authentication entirely when it is not set.
 |---|---|
 | `GITLAB_CI_ROLE_ARN` | ARN of the IAM role the pipeline assumes via OIDC (see below). Masked. |
 | `GITLAB_CI_PLAN_ROLE_ARN` | ARN of the read-only plan role assumed on non-default-branch pipelines. Masked. Managed in tofu.iac (platforms/gitlab), like `GITLAB_CI_ROLE_ARN`. |
-| `TOFU_ENCRYPTION_PASSPHRASE` | Passphrase for OpenTofu state/plan encryption in CI. Masked, random, stored in a password manager. |
 | `TF_VAR_ami_id` | Rocky Linux 10 (Official) aarch64 AMI ID in the target region (AWS Marketplace product `prod-3xyej43miofh4`). |
 | `TF_VAR_aws_account_id` | AWS account ID; the provider refuses to run against any other account. |
 | `FEATURE_FLAGS_TOKEN` | Optional. Token used to read the `agent_vm_enabled` feature flag if the job token cannot; see the feature flag section above. |
