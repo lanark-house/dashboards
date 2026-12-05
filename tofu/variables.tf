@@ -16,9 +16,9 @@ variable "ami_id" {
 }
 
 variable "instance_type" {
-  description = "EC2 instance type for the hosts. The default is Graviton bare metal (c7g.metal): virtual Graviton instances do not expose virtualization extensions and nested virtualization is an Intel-only EC2 feature, so bare metal is required for KVM to boot the arm64 qcow2."
+  description = "EC2 instance type for the hosts. Graviton (aarch64), matching the Rocky Linux 10 AMI: the hosts build the arm64 bootc image natively and run the headless display-geometry integration tests."
   type        = string
-  default     = "c7g.metal"
+  default     = "c7g.2xlarge"
 }
 
 variable "agent_vm_enabled" {

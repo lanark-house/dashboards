@@ -84,9 +84,10 @@ resource "aws_security_group" "integration_test" {
 # ---------------------------------------------------------------------------
 # Launch templates + instances. The templates carry the hardened baseline
 # (IMDSv2 required, encrypted root volume, instance profile, bootstrap).
-# Hosts run on Graviton bare metal, which exposes /dev/kvm natively, so
-# the bootc disk image can be booted in an in-guest VM for
-# display/geometry testing without nested virtualization.
+# Hosts run on Graviton, matching the arm64 AMI, so the bootc image is
+# built natively for its target architecture and the display-geometry
+# tests run headless; boot and kiosk verification happen on the
+# Raspberry Pi hardware itself.
 # ---------------------------------------------------------------------------
 
 resource "aws_launch_template" "integration_test" {

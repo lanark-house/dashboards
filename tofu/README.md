@@ -4,10 +4,11 @@ This module provisions EC2 hosts for the dashboards project, all
 running Rocky Linux 10 (Official) on Graviton (aarch64) from the AWS
 Marketplace product `prod-3xyej43miofh4`:
 
-- An ephemeral integration-test instance that boots the bootc qcow2 in
-  an in-guest VM with a virtual display, so the kiosk stack can be
-  exercised at the target 1080×1920 portrait geometry before the image
-  is deployed to physical hardware.
+- An ephemeral integration-test instance that builds the arm64 bootc
+  image natively and runs the headless integration tests, including
+  display-geometry checks at the target 1080×1920 portrait size.
+  Boot and kiosk verification happen on the Raspberry Pi hardware
+  itself, not in the cloud.
 - Optionally, the standing agent VM used for app builds and as a
   GitLab Runner host. It is provisioned only when
   `agent_vm_enabled = true` (default `false`), from its own launch
@@ -15,17 +16,10 @@ Marketplace product `prod-3xyej43miofh4`:
   which adds Node.js/pnpm and the GitLab Runner package (installed,
   not registered) to the common tooling.
 
-Hosts default to Graviton bare metal (`c7g.metal`) because KVM is the
-point: virtual Graviton instances do not expose virtualization
-extensions, and nested virtualization is an Intel-only EC2 feature, so
-bare metal is what makes `/dev/kvm` available to boot the arm64 qcow2
-natively.
-
 Each host is defined by an EC2 launch template carrying the hardened
 baseline — IMDSv2 required, encrypted gp3 root volume, an IAM instance
 profile (SSM Session Manager access, no inbound SSH by default) — and
-a bootstrap script that installs podman, QEMU/KVM tooling, Chromium,
-and the `vkms` virtual display module.
+a bootstrap script that installs podman, Chromium, and git.
 
 State lives in the GitLab-managed Terraform/OpenTofu HTTP backend for
 this project (state name `dashboards-integration`), injected by the CI
