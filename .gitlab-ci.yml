@@ -1,0 +1,31 @@
+# OpenTofu pipeline for the integration-test infrastructure in tofu/.
+# Uses the official OpenTofu CI/CD component; state lives in the
+# GitLab-managed HTTP backend (auto-defined by the component) and AWS
+# access is via OIDC id tokens exchanged for temporary credentials
+# (see .gitlab/ci/setup-id-tokens.sh). No static AWS credentials.
+include:
+  - component: $CI_SERVER_FQDN/components/opentofu/full-pipeline@5.3.0
+    inputs:
+      version: 5.3.0
+      opentofu_version: 1.13.11
+      root_dir: tofu
+      state_name: dashboards-integration
+      enable_id_tokens: true
+      auto_define_backend: true
+      auto_encryption: true
+      auto_encryption_passphrase: $TOFU_ENCRYPTION_PASSPHRASE
+      destroy_rules:
+        - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+          when: manual
+        - if: $CI_MERGE_REQUEST_ID
+          when: never
+        - if: $CI_COMMIT_TAG
+          when: never
+        - when: manual
+
+stages: [validate, test, build, deploy, cleanup]
+
+.gitlab-tofu:id_tokens:
+  id_tokens:
+    GITLAB_OIDC_TOKEN:
+      aud: https://gitlab.com
