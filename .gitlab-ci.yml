@@ -1,5 +1,7 @@
 # GitLab CI for the dashboards project. Job definitions live under
 # .gitlab/ci/ and are included from here as they land: the app jobs
 # in app.yml, the container image jobs in image.yml.
+include:
+  - local: .gitlab/ci/app.yml
 
 stages: [validate, test, build, deploy, cleanup]
