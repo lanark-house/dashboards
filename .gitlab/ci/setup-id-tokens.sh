@@ -12,10 +12,16 @@
 #   the read-only GITLAB_CI_PLAN_ROLE_ARN when it is set; a failed
 #   exchange logs a warning and the job continues without AWS
 #   credentials. When it is not set, AWS authentication is skipped.
+# The token exchange targets the ca-west-1 regional STS endpoint.
 set -eu
+
+AWS_REGION="${AWS_REGION:-ca-west-1}"
+AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-$AWS_REGION}"
+export AWS_REGION AWS_DEFAULT_REGION
 
 _assume_role() {
   aws sts assume-role-with-web-identity \
+    --region "$AWS_REGION" \
     --role-arn "$1" \
     --role-session-name "GitLabRunner-${CI_PROJECT_ID}-${CI_PIPELINE_ID}" \
     --web-identity-token "${GITLAB_OIDC_TOKEN}" \
