@@ -9,6 +9,7 @@
   image: quay.io/podman/stable:latest
   tags: [self-hosted, kata]
   stage: build
+  timeout: 3h
   variables:
     STORAGE_DRIVER: vfs
   before_script:
@@ -48,7 +49,6 @@ image:bootc-base-arm64:
 
 image:dashboard-bootc-arm64:
   extends: .image-build
-  timeout: 3h
   script:
     - podman build --storage-driver vfs --platform linux/arm64 -f bootc/Containerfile -t "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64" .
     - podman push --storage-driver vfs "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA"
