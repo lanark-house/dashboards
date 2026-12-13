@@ -3,5 +3,6 @@
 # in app.yml, the container image jobs in image.yml.
 include:
   - local: .gitlab/ci/app.yml
+  - local: .gitlab/ci/image.yml
 
 stages: [validate, test, build, deploy, cleanup]

@@ -1,0 +1,46 @@
+# Container image builds on the kata runner: the bootc base image (root
+# Containerfile) and the dashboard bootc host image (bootc/Containerfile),
+# both for linux/arm64 so the Raspberry Pi can pull and boot them.
+# Kata guests are amd64, so arm64 layers are built through qemu-user
+# emulation registered in the privileged guest. Images are pushed to
+# this project's GitLab container registry ($CI_REGISTRY_IMAGE).
+
+.image-build:
+  image: quay.io/podman/stable:latest
+  tags: [self-hosted, kata]
+  stage: build
+  variables:
+    STORAGE_DRIVER: vfs
+  before_script:
+    - dnf -y install qemu-user-static-aarch64 >/dev/null 2>&1 || dnf -y install qemu-user-static >/dev/null 2>&1 || true
+    - podman run --rm --privileged docker.io/tonistiigi/binfmt --install arm64 || true
+    - ls /proc/sys/fs/binfmt_misc/ || true
+    - cat /proc/sys/fs/binfmt_misc/qemu-aarch64 || (echo "qemu-aarch64 binfmt not registered" && exit 1)
+    - podman login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH
+      changes:
+        - Containerfile
+        - bootc/**/*
+        - src/**/*
+        - package.json
+        - pnpm-lock.yaml
+        - .gitlab/ci/image.yml
+        - .gitlab-ci.yml
+
+image:bootc-base-arm64:
+  extends: .image-build
+  script:
+    - podman build --platform linux/arm64 -f Containerfile -t "$CI_REGISTRY_IMAGE/bootc-base:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/bootc-base:latest-arm64" .
+    - podman push "$CI_REGISTRY_IMAGE/bootc-base:$CI_COMMIT_SHORT_SHA"
+    - podman push "$CI_REGISTRY_IMAGE/bootc-base:latest-arm64"
+
+image:dashboard-bootc-arm64:
+  extends: .image-build
+  timeout: 3h
+  script:
+    - podman build --platform linux/arm64 -f bootc/Containerfile -t "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64" .
+    - podman push "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA"
+    - podman push "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64"
