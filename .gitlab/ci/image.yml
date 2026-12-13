@@ -6,21 +6,31 @@
 # inputs change and is published to this project's container registry
 # ($CI_REGISTRY_IMAGE/bootc-base). The dashboard image builds FROM
 # that published base, so repeat pipelines never re-pull or re-unpack
-# the upstream centos-bootc image. Storage uses fuse-overlayfs: layers
-# are mounted, not copied file-by-file the way the vfs driver copies
-# them.
+# the upstream centos-bootc image. Storage uses fuse-overlayfs when
+# the guest exposes /dev/fuse, native overlayfs when it can, and fails
+# fast when neither works: layers are mounted, not copied file-by-file
+# the way the vfs driver copies them.
 
 .image-build:
   image: quay.io/podman/stable:latest
   tags: [self-hosted, kata]
   stage: build
   timeout: 3h
-  variables:
-    STORAGE_DRIVER: fuse-overlayfs
   before_script:
-    - mkdir -p /etc/containers && printf '[storage]\ndriver = "fuse-overlayfs"\n' > /etc/containers/storage.conf
-    - ls -l /dev/fuse
-    - command -v fuse-overlayfs
+    - mknod /dev/fuse c 10 229 2>/dev/null || true
+    - modprobe fuse 2>/dev/null || true
+    - |
+      if [ -e /dev/fuse ] && command -v fuse-overlayfs >/dev/null 2>&1; then
+        DRIVER=fuse-overlayfs
+      elif podman --storage-driver overlay run --rm docker.io/library/alpine:latest true 2>/dev/null; then
+        DRIVER=overlay
+      else
+        echo "no fast storage driver available in this guest: no /dev/fuse and overlay-on-overlay is rejected"
+        exit 1
+      fi
+      echo "storage driver: $DRIVER"
+      mkdir -p /etc/containers && printf '[storage]\ndriver = "%s"\n' "$DRIVER" > /etc/containers/storage.conf
+      export STORAGE_DRIVER="$DRIVER"
     - dnf -y install qemu-user-static-aarch64 qemu-user-static || true
     - ls -l /usr/bin/qemu-aarch64* || true
     - mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc || true
