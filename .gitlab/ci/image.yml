@@ -12,6 +12,7 @@
   variables:
     STORAGE_DRIVER: vfs
   before_script:
+    - mkdir -p /etc/containers && printf '[storage]\ndriver = "vfs"\n' > /etc/containers/storage.conf
     - dnf -y install qemu-user-static-aarch64 qemu-user-static || true
     - ls -l /usr/bin/qemu-aarch64* || true
     - mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc || true
@@ -37,13 +38,13 @@ image:bootc-base-arm64:
   extends: .image-build
   script:
     - podman build --storage-driver vfs --platform linux/arm64 -f Containerfile -t "$CI_REGISTRY_IMAGE/bootc-base:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/bootc-base:latest-arm64" .
-    - podman push "$CI_REGISTRY_IMAGE/bootc-base:$CI_COMMIT_SHORT_SHA"
-    - podman push "$CI_REGISTRY_IMAGE/bootc-base:latest-arm64"
+    - podman push --storage-driver vfs "$CI_REGISTRY_IMAGE/bootc-base:$CI_COMMIT_SHORT_SHA"
+    - podman push --storage-driver vfs "$CI_REGISTRY_IMAGE/bootc-base:latest-arm64"
 
 image:dashboard-bootc-arm64:
   extends: .image-build
   timeout: 3h
   script:
     - podman build --storage-driver vfs --platform linux/arm64 -f bootc/Containerfile -t "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64" .
-    - podman push "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA"
-    - podman push "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64"
+    - podman push --storage-driver vfs "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA"
+    - podman push --storage-driver vfs "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64"
