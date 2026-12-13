@@ -14,8 +14,7 @@
   before_script:
     - dnf -y install qemu-user-static-aarch64 >/dev/null 2>&1 || dnf -y install qemu-user-static >/dev/null 2>&1 || true
     - podman run --rm --privileged docker.io/tonistiigi/binfmt --install arm64 || true
-    - ls /proc/sys/fs/binfmt_misc/ || true
-    - cat /proc/sys/fs/binfmt_misc/qemu-aarch64 || (echo "qemu-aarch64 binfmt not registered" && exit 1)
+    - podman run --rm --platform linux/arm64 docker.io/library/alpine:latest uname -m | grep -x aarch64
     - podman login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
