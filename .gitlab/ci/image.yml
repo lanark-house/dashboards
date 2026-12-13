@@ -1,9 +1,14 @@
-# Container image builds on the kata runner: the bootc base image (root
-# Containerfile) and the dashboard bootc host image (bootc/Containerfile),
-# both for linux/arm64 so the Raspberry Pi can pull and boot them.
-# Kata guests are amd64, so arm64 layers are built through qemu-user
-# emulation registered in the privileged guest. Images are pushed to
-# this project's GitLab container registry ($CI_REGISTRY_IMAGE).
+# Container image builds for linux/arm64 so the Raspberry Pi can pull
+# and boot them. Kata guests are amd64, so arm64 layers are built
+# through qemu-user emulation registered in the privileged guest.
+#
+# The bootc base image (root Containerfile) rebuilds only when its own
+# inputs change and is published to this project's container registry
+# ($CI_REGISTRY_IMAGE/bootc-base). The dashboard image builds FROM
+# that published base, so repeat pipelines never re-pull or re-unpack
+# the upstream centos-bootc image. Storage uses fuse-overlayfs: layers
+# are mounted, not copied file-by-file the way the vfs driver copies
+# them.
 
 .image-build:
   image: quay.io/podman/stable:latest
@@ -11,22 +16,55 @@
   stage: build
   timeout: 3h
   variables:
-    STORAGE_DRIVER: vfs
+    STORAGE_DRIVER: fuse-overlayfs
   before_script:
-    - mkdir -p /etc/containers && printf '[storage]\ndriver = "vfs"\n' > /etc/containers/storage.conf
+    - mkdir -p /etc/containers && printf '[storage]\ndriver = "fuse-overlayfs"\n' > /etc/containers/storage.conf
+    - ls -l /dev/fuse
+    - command -v fuse-overlayfs
     - dnf -y install qemu-user-static-aarch64 qemu-user-static || true
     - ls -l /usr/bin/qemu-aarch64* || true
     - mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc || true
     - ls /proc/sys/fs/binfmt_misc/
     - test -f /proc/sys/fs/binfmt_misc/qemu-aarch64 || echo ':qemu-aarch64:M::\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\xb7\x00:\xff\xff\xff\xff\xff\xff\xff\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff:/usr/bin/qemu-aarch64-static:FPC' > /proc/sys/fs/binfmt_misc/register || true
     - cat /proc/sys/fs/binfmt_misc/qemu-aarch64 || true
-    - podman run --rm --platform linux/arm64 docker.io/library/alpine:latest uname -m | grep -x aarch64
+    - time podman run --rm --platform linux/arm64 docker.io/library/alpine:latest uname -m | grep -x aarch64
     - podman login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
     - mount -t tmpfs tmpfs /var/tmp || true
     - mkdir -p /build-context
     - mount -t tmpfs tmpfs /build-context
     - cp -a . /build-context/
     - cd /build-context
+
+image:bootc-base-arm64:
+  extends: .image-build
+  script:
+    - time podman pull --platform linux/arm64 quay.io/centos-bootc/centos-bootc:stream9
+    - podman build --platform linux/arm64 -f Containerfile -t "$CI_REGISTRY_IMAGE/bootc-base:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/bootc-base:latest-arm64" .
+    - podman push "$CI_REGISTRY_IMAGE/bootc-base:$CI_COMMIT_SHORT_SHA"
+    - podman push "$CI_REGISTRY_IMAGE/bootc-base:latest-arm64"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - Containerfile
+        - .gitlab/ci/image.yml
+        - .gitlab-ci.yml
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH
+      changes:
+        - Containerfile
+        - .gitlab/ci/image.yml
+        - .gitlab-ci.yml
+
+image:dashboard-bootc-arm64:
+  extends: .image-build
+  needs:
+    - job: image:bootc-base-arm64
+      optional: true
+  script:
+    - time podman pull --platform linux/arm64 "$CI_REGISTRY_IMAGE/bootc-base:latest-arm64"
+    - podman build --platform linux/arm64 --build-arg BOOTC_BASE="$CI_REGISTRY_IMAGE/bootc-base:latest-arm64" -f bootc/Containerfile -t "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64" .
+    - podman push "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA"
+    - podman push "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64"
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
@@ -39,17 +77,3 @@
         - pnpm-lock.yaml
         - .gitlab/ci/image.yml
         - .gitlab-ci.yml
-
-image:bootc-base-arm64:
-  extends: .image-build
-  script:
-    - podman build --storage-driver vfs --platform linux/arm64 -f Containerfile -t "$CI_REGISTRY_IMAGE/bootc-base:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/bootc-base:latest-arm64" .
-    - podman push --storage-driver vfs "$CI_REGISTRY_IMAGE/bootc-base:$CI_COMMIT_SHORT_SHA"
-    - podman push --storage-driver vfs "$CI_REGISTRY_IMAGE/bootc-base:latest-arm64"
-
-image:dashboard-bootc-arm64:
-  extends: .image-build
-  script:
-    - podman build --storage-driver vfs --platform linux/arm64 -f bootc/Containerfile -t "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64" .
-    - podman push --storage-driver vfs "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA"
-    - podman push --storage-driver vfs "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64"

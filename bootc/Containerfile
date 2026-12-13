@@ -1,3 +1,5 @@
+ARG BOOTC_BASE=quay.io/centos-bootc/centos-bootc:stream9
+
 # Stage 1: Build the Next.js application
 FROM node:22-slim AS builder
 
@@ -14,7 +16,7 @@ COPY . .
 RUN pnpm run build
 
 # Stage 2: Target Rocky Linux / CentOS Stream bootc system image
-FROM quay.io/centos-bootc/centos-bootc:stream9
+FROM ${BOOTC_BASE}
 
 # Install Node.js LTS runtime, Chromium browser, X11 server, unclutter, and essential fonts
 RUN dnf -y install epel-release && \
