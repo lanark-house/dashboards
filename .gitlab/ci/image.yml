@@ -21,6 +21,10 @@
     - cat /proc/sys/fs/binfmt_misc/qemu-aarch64 || true
     - podman run --rm --platform linux/arm64 docker.io/library/alpine:latest uname -m | grep -x aarch64
     - podman login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    - mkdir -p /build-context
+    - mount -t tmpfs tmpfs /build-context
+    - cp -a . /build-context/
+    - cd /build-context
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
