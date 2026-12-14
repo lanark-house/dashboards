@@ -17,3 +17,8 @@ RUN pnpm install --frozen-lockfile
 
 COPY . .
 RUN pnpm run build
+
+# Drop devDependencies from the exported node_modules: the host
+# image runs the built app only, and the smaller tree keeps the
+# host image's node_modules layer within the build guest's memory.
+RUN pnpm prune --prod
