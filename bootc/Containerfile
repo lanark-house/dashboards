@@ -19,16 +19,18 @@ RUN pnpm run build
 FROM ${BOOTC_BASE}
 
 # Install Node.js LTS runtime, Chromium browser, X11 server, and essential fonts.
+# Weak dependencies stay off: their packages (desktop portals, pipewire,
+# geoclue) are not used by the kiosk and the extra layer size exceeds the
+# build guest's memory once the builder and base layers share its storage.
 # unclutter-xfixes is not published for aarch64 in EPEL 9, so it installs
 # separately where available; the kiosk script runs it only when present.
 RUN dnf -y install epel-release && \
-    dnf -y install \
+    dnf -y --setopt=install_weak_deps=False install \
       nodejs \
       npm \
       chromium \
       xorg-x11-server-Xorg \
       xorg-x11-xinit \
-      google-noto-sans-fonts \
       dejavu-sans-fonts \
     && dnf clean all
 RUN dnf -y install unclutter-xfixes || true
