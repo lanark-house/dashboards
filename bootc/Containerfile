@@ -18,7 +18,9 @@ RUN pnpm run build
 # Stage 2: Target Rocky Linux / CentOS Stream bootc system image
 FROM ${BOOTC_BASE}
 
-# Install Node.js LTS runtime, Chromium browser, X11 server, unclutter, and essential fonts
+# Install Node.js LTS runtime, Chromium browser, X11 server, and essential fonts.
+# unclutter-xfixes is not published for aarch64 in EPEL 9, so it installs
+# separately where available; the kiosk script runs it only when present.
 RUN dnf -y install epel-release && \
     dnf -y install \
       nodejs \
@@ -26,10 +28,10 @@ RUN dnf -y install epel-release && \
       chromium \
       xorg-x11-server-Xorg \
       xorg-x11-xinit \
-      unclutter-xfixes \
       google-noto-sans-fonts \
       dejavu-sans-fonts \
     && dnf clean all
+RUN dnf -y install unclutter-xfixes || true
 
 # Ensure chromium-browser and unclutter binary links exist
 RUN if [ ! -f /usr/bin/chromium-browser ] && [ -f /usr/bin/chromium ]; then \
