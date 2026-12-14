@@ -1,21 +1,9 @@
 ARG BOOTC_BASE=quay.io/centos-bootc/centos-bootc:stream9
 
-# Stage 1: Build the Next.js application
-FROM node:22-slim AS builder
-
-WORKDIR /app
-
-# Copy package management files
-COPY package.json pnpm-lock.yaml ./
-
-# Install dependencies and build Next.js application
-RUN corepack enable && corepack prepare pnpm@10.30.3 --activate
-RUN pnpm install --frozen-lockfile
-
-COPY . .
-RUN pnpm run build
-
-# Stage 2: Target Rocky Linux / CentOS Stream bootc system image
+# bootc host image. The Next.js application is built separately with
+# bootc/Containerfile.builder and supplied in the build context as
+# app-dist/ (.next, node_modules, public, package.json), so this build
+# never holds the builder layers in storage alongside the host layers.
 FROM ${BOOTC_BASE}
 
 # Install Node.js LTS runtime, Chromium browser, X11 server, and essential fonts.
@@ -45,11 +33,11 @@ RUN if [ ! -f /usr/bin/chromium-browser ] && [ -f /usr/bin/chromium ]; then \
 
 WORKDIR /opt/dashboard
 
-# Copy pre-built Next.js production assets and node_modules from stage 1
-COPY --from=builder /app/.next /opt/dashboard/.next
-COPY --from=builder /app/public /opt/dashboard/public
-COPY --from=builder /app/package.json /opt/dashboard/package.json
-COPY --from=builder /app/node_modules /opt/dashboard/node_modules
+# Copy the pre-built Next.js production assets and node_modules
+COPY app-dist/.next /opt/dashboard/.next
+COPY app-dist/public /opt/dashboard/public
+COPY app-dist/package.json /opt/dashboard/package.json
+COPY app-dist/node_modules /opt/dashboard/node_modules
 
 # Copy kiosk launch script and set executable permissions
 COPY bootc/scripts/launch-kiosk.sh /opt/dashboard/scripts/launch-kiosk.sh

@@ -83,8 +83,22 @@ image:dashboard-bootc-arm64:
     - job: image:bootc-base-arm64
       optional: true
   script:
+    # Phase 1: build the app on its own and export its production
+    # artifacts to the disk-backed workspace as app-dist/.
+    - podman build --platform linux/arm64 -f bootc/Containerfile.builder -t app-builder .
+    - podman create --name app-builder app-builder
+    - mkdir -p "$CI_PROJECT_DIR/app-dist"
+    - podman cp app-builder:/app/.next "$CI_PROJECT_DIR/app-dist/"
+    - podman cp app-builder:/app/node_modules "$CI_PROJECT_DIR/app-dist/"
+    - podman cp app-builder:/app/public "$CI_PROJECT_DIR/app-dist/"
+    - podman cp app-builder:/app/package.json "$CI_PROJECT_DIR/app-dist/"
+    # Phase 2: empty storage (tmpfs in the guest's memory) so the host
+    # build never shares it with the builder layers, then build the
+    # host image from the disk-backed context.
+    - podman system reset --force
+    - podman login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
     - time podman pull --platform linux/arm64 "$CI_REGISTRY_IMAGE/bootc-base:latest-arm64"
-    - podman build --platform linux/arm64 --build-arg BOOTC_BASE="$CI_REGISTRY_IMAGE/bootc-base:latest-arm64" -f bootc/Containerfile -t "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64" .
+    - podman build --platform linux/arm64 --build-arg BOOTC_BASE="$CI_REGISTRY_IMAGE/bootc-base:latest-arm64" -f "$CI_PROJECT_DIR/bootc/Containerfile" -t "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64" "$CI_PROJECT_DIR"
     - podman push "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA"
     - podman push "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64"
   rules:
