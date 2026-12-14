@@ -2,11 +2,11 @@
 # and boot them. Kata guests are amd64, so arm64 layers are built
 # through qemu-user emulation registered in the privileged guest.
 #
-# The bootc base image (root Containerfile) rebuilds only when its own
-# inputs change and is published to this project's container registry
-# ($CI_REGISTRY_IMAGE/bootc-base). The dashboard image builds FROM
-# that published base, so repeat pipelines never re-pull or re-unpack
-# the upstream centos-bootc image. Storage is native overlayfs on
+# The dashboard image builds FROM the Chromium base image published
+# by lanark.house/agent-tools/chromium.bootc (ghcr.io/lanark-house/
+# chromium.bootc): the Chromium layer is committed there, on the
+# GitHub arm64 runners, because it exceeds the kata guest's memory.
+# Storage is native overlayfs on
 # tmpfs (disk-backed overlay passes the probe run but its layer
 # commits stall in this guest). Each candidate driver is tested with
 # a real container run before use; the job fails fast when none works,
@@ -58,31 +58,8 @@
     - cp -a . /build-context/
     - cd /build-context
 
-image:bootc-base-arm64:
-  extends: .image-build
-  script:
-    - time podman pull --platform linux/arm64 quay.io/centos-bootc/centos-bootc:stream9
-    - podman build --platform linux/arm64 -f Containerfile -t "$CI_REGISTRY_IMAGE/bootc-base:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/bootc-base:latest-arm64" .
-    - podman push "$CI_REGISTRY_IMAGE/bootc-base:$CI_COMMIT_SHORT_SHA"
-    - podman push "$CI_REGISTRY_IMAGE/bootc-base:latest-arm64"
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-      changes:
-        - Containerfile
-        - .gitlab/ci/image.yml
-        - .gitlab-ci.yml
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-    - if: $CI_COMMIT_BRANCH
-      changes:
-        - Containerfile
-        - .gitlab/ci/image.yml
-        - .gitlab-ci.yml
-
 image:dashboard-bootc-arm64:
   extends: .image-build
-  needs:
-    - job: image:bootc-base-arm64
-      optional: true
   script:
     # Phase 1: build the app on its own and export its production
     # artifacts to the disk-backed workspace as app-dist/.
@@ -98,8 +75,8 @@ image:dashboard-bootc-arm64:
     # host image from the disk-backed context.
     - podman system reset --force
     - podman login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
-    - time podman pull --platform linux/arm64 "$CI_REGISTRY_IMAGE/bootc-base:latest-arm64"
-    - podman build --platform linux/arm64 --build-arg BOOTC_BASE="$CI_REGISTRY_IMAGE/bootc-base:latest-arm64" -f "$CI_PROJECT_DIR/bootc/Containerfile" -t "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64" "$CI_PROJECT_DIR"
+    - time podman pull --platform linux/arm64 ghcr.io/lanark-house/chromium.bootc:stream9
+    - podman build --platform linux/arm64 --build-arg BOOTC_BASE="ghcr.io/lanark-house/chromium.bootc:stream9" -f "$CI_PROJECT_DIR/bootc/Containerfile" -t "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64" "$CI_PROJECT_DIR"
     - podman push "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA"
     - podman push "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64"
   rules:
