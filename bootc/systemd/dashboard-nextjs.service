@@ -6,7 +6,9 @@ After=network.target
 Type=simple
 User=root
 WorkingDirectory=/opt/dashboard
-ExecStart=/usr/bin/npm run start
+Environment=PORT=3000
+Environment=HOSTNAME=0.0.0.0
+ExecStart=/usr/bin/node /opt/dashboard/server.js
 Restart=always
 RestartSec=3
 

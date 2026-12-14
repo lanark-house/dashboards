@@ -61,15 +61,12 @@
 image:dashboard-bootc-arm64:
   extends: .image-build
   script:
-    # Phase 1: build the app on its own and export its production
-    # artifacts to the disk-backed workspace as app-dist/.
+    # Phase 1: build the app on its own and export its standalone
+    # server tree to the disk-backed workspace as app-dist/.
     - podman build --platform linux/arm64 -f bootc/Containerfile.builder -t app-builder .
     - podman create --name app-builder app-builder
     - mkdir -p "$CI_PROJECT_DIR/app-dist"
-    - podman cp app-builder:/app/.next "$CI_PROJECT_DIR/app-dist/"
-    - podman cp app-builder:/app/node_modules "$CI_PROJECT_DIR/app-dist/"
-    - podman cp app-builder:/app/public "$CI_PROJECT_DIR/app-dist/"
-    - podman cp app-builder:/app/package.json "$CI_PROJECT_DIR/app-dist/"
+    - podman cp app-builder:/app-dist "$CI_PROJECT_DIR"
     # Phase 2: empty storage (tmpfs in the guest's memory) so the host
     # build never shares it with the builder layers, then build the
     # host image from the disk-backed context.

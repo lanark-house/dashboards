@@ -2,8 +2,8 @@ ARG BOOTC_BASE=ghcr.io/lanark-house/chromium.bootc:stream9
 
 # bootc host image. The Next.js application is built separately with
 # bootc/Containerfile.builder and supplied in the build context as
-# app-dist/ (.next, node_modules, public, package.json), so this build
-# never holds the builder layers in storage alongside the host layers.
+# app-dist/ (the standalone server tree), so this build never holds
+# the builder layers in storage alongside the host layers.
 FROM ${BOOTC_BASE}
 
 # Install the Node.js LTS runtime, the X11 server, and essential
@@ -36,11 +36,9 @@ RUN if [ ! -f /usr/bin/chromium-browser ] && [ -f /usr/bin/chromium ]; then \
 
 WORKDIR /opt/dashboard
 
-# Copy the pre-built Next.js production assets and node_modules
-COPY app-dist/.next /opt/dashboard/.next
-COPY app-dist/public /opt/dashboard/public
-COPY app-dist/package.json /opt/dashboard/package.json
-COPY app-dist/node_modules /opt/dashboard/node_modules
+# Copy the standalone Next.js server tree (server.js, its traced
+# node_modules subset, static assets and public files)
+COPY app-dist /opt/dashboard
 
 # Copy kiosk launch script and set executable permissions
 COPY bootc/scripts/launch-kiosk.sh /opt/dashboard/scripts/launch-kiosk.sh
