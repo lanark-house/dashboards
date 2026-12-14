@@ -12,11 +12,18 @@ FROM ${BOOTC_BASE}
 # build guest's memory once the builder and base layers share its storage.
 # unclutter-xfixes is not published for aarch64 in EPEL 9, so it installs
 # separately where available; the kiosk script runs it only when present.
+# The install runs as separate layers: committing one combined layer
+# OOM-kills the build in the kata guest, whose storage is tmpfs in the
+# job's memory budget.
 RUN dnf -y install epel-release && \
     dnf -y --setopt=install_weak_deps=False install \
       nodejs \
       npm \
+    && dnf clean all
+RUN dnf -y --setopt=install_weak_deps=False install \
       chromium \
+    && dnf clean all
+RUN dnf -y --setopt=install_weak_deps=False install \
       xorg-x11-server-Xorg \
       xorg-x11-xinit \
       dejavu-sans-fonts \
