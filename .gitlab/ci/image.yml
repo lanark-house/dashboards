@@ -6,10 +6,11 @@
 # inputs change and is published to this project's container registry
 # ($CI_REGISTRY_IMAGE/bootc-base). The dashboard image builds FROM
 # that published base, so repeat pipelines never re-pull or re-unpack
-# the upstream centos-bootc image. Storage uses fuse-overlayfs when
-# the guest exposes /dev/fuse, native overlayfs when it can, and fails
-# fast when neither works: layers are mounted, not copied file-by-file
-# the way the vfs driver copies them.
+# the upstream centos-bootc image. Storage lives on tmpfs and each
+# candidate driver (fuse-overlayfs, then native overlayfs) is tested
+# with a real container run before use; the job fails fast when
+# neither works, rather than copying layers file-by-file the way the
+# vfs driver copies them.
 
 .image-build:
   image: quay.io/podman/stable:latest
@@ -19,13 +20,23 @@
   before_script:
     - mknod /dev/fuse c 10 229 2>/dev/null || true
     - modprobe fuse 2>/dev/null || true
+    - mkdir -p /var/lib/containers/storage
+    - mount -t tmpfs tmpfs /var/lib/containers/storage || true
     - |
-      if [ -e /dev/fuse ] && command -v fuse-overlayfs >/dev/null 2>&1; then
-        DRIVER=fuse-overlayfs
-      elif podman --storage-driver overlay run --rm docker.io/library/alpine:latest true 2>/dev/null; then
-        DRIVER=overlay
-      else
-        echo "no fast storage driver available in this guest: no /dev/fuse and overlay-on-overlay is rejected"
+      DRIVER=""
+      for candidate in fuse-overlayfs overlay; do
+        if [ "$candidate" = fuse-overlayfs ] && ! { [ -e /dev/fuse ] && command -v fuse-overlayfs >/dev/null 2>&1; }; then
+          continue
+        fi
+        if podman --storage-driver "$candidate" run --rm docker.io/library/alpine:latest true 2>/dev/null; then
+          DRIVER="$candidate"
+          break
+        fi
+        echo "storage driver $candidate did not work in this guest"
+        podman --storage-driver "$candidate" system reset --force 2>/dev/null || true
+      done
+      if [ -z "$DRIVER" ]; then
+        echo "no fast storage driver available in this guest: fuse-overlayfs unsupported and overlay on tmpfs rejected"
         exit 1
       fi
       echo "storage driver: $DRIVER"
