@@ -6,10 +6,9 @@
 # inputs change and is published to this project's container registry
 # ($CI_REGISTRY_IMAGE/bootc-base). The dashboard image builds FROM
 # that published base, so repeat pipelines never re-pull or re-unpack
-# the upstream centos-bootc image. Storage prefers native overlayfs on
-# the guest's disk — tmpfs storage counts against the job's memory
-# budget and layer commits OOM-kill the pod — and falls back to
-# overlayfs or fuse-overlayfs on tmpfs. Each candidate is tested with
+# the upstream centos-bootc image. Storage is native overlayfs on
+# tmpfs (disk-backed overlay passes the probe run but its layer
+# commits stall in this guest). Each candidate driver is tested with
 # a real container run before use; the job fails fast when none works,
 # rather than copying layers file-by-file the way the vfs driver
 # copies them.
@@ -23,33 +22,23 @@
     - mknod /dev/fuse c 10 229 2>/dev/null || true
     - modprobe fuse 2>/dev/null || true
     - mkdir -p /var/lib/containers/storage
+    - mount -t tmpfs -o size=100% tmpfs /var/lib/containers/storage || true
+    - df -h /var/lib/containers/storage || true
     - |
-      # Disk-backed overlay first: storage on tmpfs counts against the
-      # job's memory budget and layer commits OOM-kill the pod, so the
-      # guest's disk is the preferred home when overlay works there.
       DRIVER=""
-      if podman --storage-driver overlay run --rm docker.io/library/alpine:latest true 2>/dev/null; then
-        DRIVER="overlay"
-        echo "storage: overlay on disk"
-      else
-        echo "storage driver overlay did not work on disk in this guest"
-        podman --storage-driver overlay system reset --force 2>/dev/null || true
-        mount -t tmpfs -o size=100% tmpfs /var/lib/containers/storage || true
-        for candidate in fuse-overlayfs overlay; do
-          if [ "$candidate" = fuse-overlayfs ] && ! { [ -e /dev/fuse ] && command -v fuse-overlayfs >/dev/null 2>&1; }; then
-            continue
-          fi
-          if podman --storage-driver "$candidate" run --rm docker.io/library/alpine:latest true 2>/dev/null; then
-            DRIVER="$candidate"
-            break
-          fi
-          echo "storage driver $candidate did not work in this guest"
-          podman --storage-driver "$candidate" system reset --force 2>/dev/null || true
-        done
-      fi
-      df -h /var/lib/containers/storage || true
+      for candidate in fuse-overlayfs overlay; do
+        if [ "$candidate" = fuse-overlayfs ] && ! { [ -e /dev/fuse ] && command -v fuse-overlayfs >/dev/null 2>&1; }; then
+          continue
+        fi
+        if podman --storage-driver "$candidate" run --rm docker.io/library/alpine:latest true 2>/dev/null; then
+          DRIVER="$candidate"
+          break
+        fi
+        echo "storage driver $candidate did not work in this guest"
+        podman --storage-driver "$candidate" system reset --force 2>/dev/null || true
+      done
       if [ -z "$DRIVER" ]; then
-        echo "no fast storage driver available in this guest: fuse-overlayfs unsupported and overlay rejected on disk and tmpfs"
+        echo "no fast storage driver available in this guest: fuse-overlayfs unsupported and overlay on tmpfs rejected"
         exit 1
       fi
       echo "storage driver: $DRIVER"
