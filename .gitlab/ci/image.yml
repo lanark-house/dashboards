@@ -88,3 +88,40 @@ image:dashboard-bootc-arm64:
         - pnpm-lock.yaml
         - .gitlab/ci/image.yml
         - .gitlab-ci.yml
+
+# Flashable disk image for the Pi, converted from the published host
+# image with bootc-image-builder. Manual on purpose: a run is only
+# useful once the host image it converts is the one to flash, and the
+# network baked into that image (Ethernet, or Wi-Fi from the project's
+# WIFI_SSID / WIFI_PASSWORD build variables) is a deliberate choice.
+# The builder reads the host image from local container storage
+# (--local), so no registry credentials are passed into it.
+image:disk-arm64:
+  image: quay.io/podman/stable:latest
+  tags: [self-hosted, kata]
+  stage: build
+  timeout: 3h
+  needs:
+    - job: image:dashboard-bootc-arm64
+      optional: true
+  before_script:
+    - podman login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    - time podman pull --platform linux/arm64 "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64"
+    - mkdir -p "$CI_PROJECT_DIR/output"
+  script:
+    - >-
+      podman run --rm --privileged
+      -v /var/lib/containers/storage:/var/lib/containers/storage
+      -v "$CI_PROJECT_DIR/output:/output"
+      quay.io/centos-bootc/bootc-image-builder:latest
+      --type raw --rootfs ext4 --target-arch arm64 --local
+      "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64"
+    - ls -lh "$CI_PROJECT_DIR/output/"
+  artifacts:
+    name: "dashboards-disk-$CI_COMMIT_SHORT_SHA"
+    paths:
+      - output/disk.raw
+    expire_in: 1 week
+  rules:
+    - if: $CI_COMMIT_BRANCH
+      when: manual
