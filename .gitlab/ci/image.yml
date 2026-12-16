@@ -6,6 +6,11 @@
 # by lanark.house/agent-tools/chromium.bootc (ghcr.io/lanark-house/
 # chromium.bootc): the Chromium layer is committed there, on the
 # GitHub arm64 runners, because it exceeds the kata guest's memory.
+# The host build runs in two jobs in separate guests: the host-base
+# job commits the runtime package layers on the Chromium base and
+# pushes the intermediate image, and the dashboard job pulls that
+# image and adds only the application layers. A single guest does
+# not carry the full build's runtime or storage peak.
 # Storage is native overlayfs on
 # tmpfs (disk-backed overlay passes the probe run but its layer
 # commits stall in this guest). Each candidate driver is tested with
@@ -58,8 +63,30 @@
     - cp -a . /build-context/
     - cd /build-context
 
+image:host-base-arm64:
+  extends: .image-build
+  script:
+    - time podman pull --platform linux/arm64 ghcr.io/lanark-house/chromium.bootc:stream9
+    - podman build --platform linux/arm64 --build-arg BOOTC_BASE="ghcr.io/lanark-house/chromium.bootc:stream9" -f bootc/Containerfile.host-base -t "$CI_REGISTRY_IMAGE/dashboard-host-base:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/dashboard-host-base:latest-arm64" .
+    - podman push "$CI_REGISTRY_IMAGE/dashboard-host-base:$CI_COMMIT_SHORT_SHA"
+    - podman push "$CI_REGISTRY_IMAGE/dashboard-host-base:latest-arm64"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH
+      changes:
+        - Containerfile
+        - bootc/**/*
+        - src/**/*
+        - package.json
+        - pnpm-lock.yaml
+        - .gitlab/ci/image.yml
+        - .gitlab-ci.yml
+
 image:dashboard-bootc-arm64:
   extends: .image-build
+  needs:
+    - job: image:host-base-arm64
   script:
     # Phase 1: build the app on its own and export its standalone
     # server tree to the disk-backed workspace as app-dist/.
@@ -67,13 +94,14 @@ image:dashboard-bootc-arm64:
     - podman create --name app-builder app-builder
     - mkdir -p "$CI_PROJECT_DIR/app-dist"
     - podman cp app-builder:/app-dist "$CI_PROJECT_DIR"
-    # Phase 2: empty storage (tmpfs in the guest's memory) so the host
+    # Phase 2: empty storage (tmpfs in the guest's memory) so the final
     # build never shares it with the builder layers, then build the
-    # host image from the disk-backed context.
+    # final image from the intermediate host base pushed by
+    # image:host-base-arm64 in its own guest.
     - podman system reset --force
     - podman login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
-    - time podman pull --platform linux/arm64 ghcr.io/lanark-house/chromium.bootc:stream9
-    - podman build --platform linux/arm64 --build-arg BOOTC_BASE="ghcr.io/lanark-house/chromium.bootc:stream9" -f "$CI_PROJECT_DIR/bootc/Containerfile" -t "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64" "$CI_PROJECT_DIR"
+    - time podman pull --platform linux/arm64 "$CI_REGISTRY_IMAGE/dashboard-host-base:$CI_COMMIT_SHORT_SHA"
+    - podman build --platform linux/arm64 --build-arg HOST_BASE="$CI_REGISTRY_IMAGE/dashboard-host-base:$CI_COMMIT_SHORT_SHA" --build-arg WIFI_SSID="${WIFI_SSID:-}" --build-arg WIFI_PASSWORD="${WIFI_PASSWORD:-}" -f "$CI_PROJECT_DIR/bootc/Containerfile.dashboard" -t "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64" "$CI_PROJECT_DIR"
     - podman push "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA"
     - podman push "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64"
   rules:
