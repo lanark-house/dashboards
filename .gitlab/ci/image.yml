@@ -133,12 +133,15 @@ image:disk-arm64:
     - job: image:dashboard-bootc-arm64
       optional: true
   before_script:
+    - mknod /dev/fuse c 10 229 2>/dev/null || true
+    - modprobe fuse 2>/dev/null || true
+    - ls -l /dev/fuse
     - podman login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
     - time podman pull --platform linux/arm64 "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64"
     - mkdir -p "$CI_PROJECT_DIR/output"
   script:
     - >-
-      podman run --rm --privileged
+      podman run --rm --privileged --device /dev/fuse
       -v /var/lib/containers/storage:/var/lib/containers/storage
       -v "$CI_PROJECT_DIR/output:/output"
       quay.io/centos-bootc/bootc-image-builder:latest
