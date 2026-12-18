@@ -140,8 +140,14 @@ image:disk-arm64:
     - time podman pull --platform linux/arm64 "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64"
     - mkdir -p "$CI_PROJECT_DIR/output"
   script:
+    # The builder labels its osbuild store with chcon, which cannot
+    # write security contexts on overlayfs, so /store is a tmpfs
+    # mount; the label security-opt is the builder's documented
+    # setting for SELinux hosts.
     - >-
       podman run --rm --privileged --device /dev/fuse
+      --security-opt label=type:unconfined_t
+      --mount type=tmpfs,destination=/store
       -v /var/lib/containers/storage:/var/lib/containers/storage
       -v "$CI_PROJECT_DIR/output:/output"
       quay.io/centos-bootc/bootc-image-builder:latest
