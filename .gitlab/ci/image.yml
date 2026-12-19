@@ -122,8 +122,10 @@ image:dashboard-bootc-arm64:
 # useful once the host image it converts is the one to flash, and the
 # network baked into that image (Ethernet, or Wi-Fi from the project's
 # WIFI_SSID / WIFI_PASSWORD build variables) is a deliberate choice.
-# The builder reads the host image from local container storage
-# (--local), so no registry credentials are passed into it.
+# The builder pulls the host image from the project registry with an
+# auth file mounted into it; the /dev/fuse device is passed because
+# the builder mounts the image with fuse-overlayfs inside its own
+# container.
 image:disk-arm64:
   image: quay.io/podman/stable:latest
   tags: [self-hosted, kata]
@@ -136,19 +138,15 @@ image:disk-arm64:
     - mknod /dev/fuse c 10 229 2>/dev/null || true
     - modprobe fuse 2>/dev/null || true
     - ls -l /dev/fuse
-    # Container storage is on tmpfs, as in .image-build, and uses
-    # the vfs driver on both sides of the builder run: the builder's
-    # nested podman cannot mount the host image's overlay layers
-    # from inside its container, while a vfs mount is a plain
-    # directory tree. The same storage.conf is mounted into the
-    # builder so its podman reads the shared storage with vfs too.
-    - mkdir -p /var/lib/containers/storage
-    - mount -t tmpfs -o size=100% tmpfs /var/lib/containers/storage || true
-    - df -h /var/lib/containers/storage || true
-    - mkdir -p /etc/containers && printf '[storage]\ndriver = "vfs"\n' > /etc/containers/storage.conf
-    - printf '[storage]\ndriver = "vfs"\n' > "$CI_PROJECT_DIR/storage-vfs.conf"
+    # The builder pulls the host image with its own podman: sharing
+    # the job's container storage into the builder does not work —
+    # the builder's nested podman inspects the shared image but
+    # cannot find the container it creates from it at mount time,
+    # with both the overlay and vfs drivers. The registry login is
+    # written to a file and mounted into the builder as its auth
+    # file, so no credentials are passed on its command line.
+    - export REGISTRY_AUTH_FILE="$CI_PROJECT_DIR/registry-auth.json"
     - podman login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
-    - time podman pull --platform linux/arm64 "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64"
     - mkdir -p "$CI_PROJECT_DIR/output"
   script:
     # The builder labels its osbuild store with chcon, which cannot
@@ -159,11 +157,11 @@ image:disk-arm64:
       podman run --rm --privileged --device /dev/fuse
       --security-opt label=type:unconfined_t
       --mount type=tmpfs,destination=/store
-      -v "$CI_PROJECT_DIR/storage-vfs.conf:/etc/containers/storage.conf:ro"
-      -v /var/lib/containers/storage:/var/lib/containers/storage
+      -e REGISTRY_AUTH_FILE=/run/containers/auth.json
+      -v "$CI_PROJECT_DIR/registry-auth.json:/run/containers/auth.json:ro"
       -v "$CI_PROJECT_DIR/output:/output"
       quay.io/centos-bootc/bootc-image-builder:latest
-      --type raw --rootfs ext4 --target-arch arm64 --local
+      --type raw --rootfs ext4 --target-arch arm64
       "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64"
     - ls -lh "$CI_PROJECT_DIR/output/"
   artifacts:
