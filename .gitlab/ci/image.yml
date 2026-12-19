@@ -136,12 +136,17 @@ image:disk-arm64:
     - mknod /dev/fuse c 10 229 2>/dev/null || true
     - modprobe fuse 2>/dev/null || true
     - ls -l /dev/fuse
-    # Container storage is overlayfs on tmpfs, as in .image-build:
-    # the builder's own podman rejects overlay on the guest's
-    # default backing filesystem when it inspects the host image.
+    # Container storage is on tmpfs, as in .image-build, and uses
+    # the vfs driver on both sides of the builder run: the builder's
+    # nested podman cannot mount the host image's overlay layers
+    # from inside its container, while a vfs mount is a plain
+    # directory tree. The same storage.conf is mounted into the
+    # builder so its podman reads the shared storage with vfs too.
     - mkdir -p /var/lib/containers/storage
     - mount -t tmpfs -o size=100% tmpfs /var/lib/containers/storage || true
     - df -h /var/lib/containers/storage || true
+    - mkdir -p /etc/containers && printf '[storage]\ndriver = "vfs"\n' > /etc/containers/storage.conf
+    - printf '[storage]\ndriver = "vfs"\n' > "$CI_PROJECT_DIR/storage-vfs.conf"
     - podman login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
     - time podman pull --platform linux/arm64 "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64"
     - mkdir -p "$CI_PROJECT_DIR/output"
@@ -154,6 +159,7 @@ image:disk-arm64:
       podman run --rm --privileged --device /dev/fuse
       --security-opt label=type:unconfined_t
       --mount type=tmpfs,destination=/store
+      -v "$CI_PROJECT_DIR/storage-vfs.conf:/etc/containers/storage.conf:ro"
       -v /var/lib/containers/storage:/var/lib/containers/storage
       -v "$CI_PROJECT_DIR/output:/output"
       quay.io/centos-bootc/bootc-image-builder:latest
