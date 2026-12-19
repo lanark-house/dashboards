@@ -21,10 +21,8 @@ COPY bootc/scripts/launch-kiosk.sh /opt/dashboard/scripts/launch-kiosk.sh
 # Copy the systemd unit files
 COPY bootc/systemd/dashboard-nextjs.service bootc/systemd/kiosk.service /etc/systemd/system/
 
-# Optional Wi-Fi credentials for automatic NetworkManager configuration
-ARG WIFI_SSID
-ARG WIFI_PASSWORD
-ARG WIFI_PSK
+# Wi-Fi is provisioned per host at install time; the image carries
+# no network credentials.
 
 RUN chmod +x /opt/dashboard/scripts/launch-kiosk.sh && \
     systemctl enable dashboard-nextjs.service kiosk.service && \
@@ -34,11 +32,4 @@ RUN chmod +x /opt/dashboard/scripts/launch-kiosk.sh && \
     curl -fsSL https://github.com/sparksis.keys -o /root/.ssh/authorized_keys && \
     chmod 0600 /root/.ssh/authorized_keys && \
     mkdir -p /etc/ssh/sshd_config.d && \
-    echo "PermitRootLogin prohibit-password" > /etc/ssh/sshd_config.d/40-bootstrap.conf && \
-    if [ -n "$WIFI_SSID" ]; then \
-      WIFI_PASS="${WIFI_PASSWORD:-$WIFI_PSK}" ; \
-      mkdir -p /etc/NetworkManager/system-connections && \
-      printf '[connection]\nid=wifi\ntype=802-11-wireless\n\n[802-11-wireless]\nmode=infrastructure\nssid=%s\n\n[802-11-wireless-security]\nkey-mgmt=wpa-psk\npsk=%s\n\n[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n' "$WIFI_SSID" "$WIFI_PASS" > /etc/NetworkManager/system-connections/wifi.nmconnection && \
-      chmod 0600 /etc/NetworkManager/system-connections/wifi.nmconnection && \
-      chown root:root /etc/NetworkManager/system-connections/wifi.nmconnection ; \
-    fi
+    echo "PermitRootLogin prohibit-password" > /etc/ssh/sshd_config.d/40-bootstrap.conf
