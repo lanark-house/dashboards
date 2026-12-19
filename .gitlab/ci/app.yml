@@ -1,0 +1,68 @@
+# App CI baseline for the Next.js dashboard: install, lint, typecheck, build.
+# Browser tests (vitest.config.ts drives Storybook through Playwright) are not part of this baseline.
+
+.app:
+  image: node:22-bookworm
+  tags: [self-hosted, kata]
+  variables:
+    NEXT_TELEMETRY_DISABLED: "1"
+    NODE_OPTIONS: "--max-old-space-size=3072"
+    CI: "true"
+  cache:
+    key:
+      files:
+        - pnpm-lock.yaml
+      prefix: "$CI_JOB_NAME"
+    paths:
+      - .pnpm-store/
+  before_script:
+    - corepack enable
+    - corepack prepare pnpm@10.30.3 --activate
+    - pnpm config set store-dir .pnpm-store
+
+app:verify:
+  extends: .app
+  stage: test
+  script:
+    - pnpm install --frozen-lockfile
+    - pnpm lint
+    - pnpm exec tsc --noEmit
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH
+      changes:
+        - src/**/*
+        - package.json
+        - pnpm-lock.yaml
+        - tsconfig.json
+        - next.config.*
+        - .gitlab/ci/app.yml
+        - .gitlab-ci.yml
+
+app:build:
+  extends: .app
+  stage: build
+  script:
+    - pnpm install --frozen-lockfile
+    - pnpm build
+  artifacts:
+    name: "next-build"
+    paths:
+      - .next/
+    exclude:
+      - .next/cache/**
+    expire_in: 1 day
+    when: on_success
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH
+      changes:
+        - src/**/*
+        - package.json
+        - pnpm-lock.yaml
+        - tsconfig.json
+        - next.config.*
+        - .gitlab/ci/app.yml
+        - .gitlab-ci.yml

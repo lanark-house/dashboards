@@ -1,33 +1,30 @@
-# Stage 1: Build the Next.js application
-FROM node:25-slim AS builder
+ARG BOOTC_BASE=ghcr.io/lanark-house/chromium.bootc:stream9
 
-WORKDIR /app
+# bootc host image. The Next.js application is built separately with
+# bootc/Containerfile.builder and supplied in the build context as
+# app-dist/ (the standalone server tree), so this build never holds
+# the builder layers in storage alongside the host layers.
+FROM ${BOOTC_BASE}
 
-# Copy package management files
-COPY package.json pnpm-lock.yaml ./
-
-# Install dependencies and build Next.js application
-RUN corepack enable && corepack prepare pnpm@10.30.3 --activate
-RUN pnpm install --frozen-lockfile
-
-COPY . .
-RUN pnpm run build
-
-# Stage 2: Target Rocky Linux / CentOS Stream bootc system image
-FROM quay.io/centos-bootc/centos-bootc:stream9
-
-# Install Node.js LTS runtime, Chromium browser, X11 server, unclutter, and essential fonts
+# Install the Node.js LTS runtime, the X11 server, and essential
+# fonts. Chromium is carried by the base image and is not installed
+# here. Weak dependencies stay off: their packages (desktop portals,
+# pipewire, geoclue) are not used by the kiosk and only add layer
+# size. unclutter-xfixes is not published for aarch64 in EPEL 9, so it
+# installs separately where available; the kiosk script runs it only
+# when present. The installs run as separate layers so no single
+# layer commit carries the whole package set.
 RUN dnf -y install epel-release && \
-    dnf -y install \
+    dnf -y --setopt=install_weak_deps=False install \
       nodejs \
       npm \
-      chromium \
+    && dnf clean all
+RUN dnf -y --setopt=install_weak_deps=False install \
       xorg-x11-server-Xorg \
       xorg-x11-xinit \
-      unclutter-xfixes \
-      google-noto-sans-fonts \
       dejavu-sans-fonts \
     && dnf clean all
+RUN dnf -y install unclutter-xfixes || true
 
 # Ensure chromium-browser and unclutter binary links exist
 RUN if [ ! -f /usr/bin/chromium-browser ] && [ -f /usr/bin/chromium ]; then \
@@ -39,11 +36,9 @@ RUN if [ ! -f /usr/bin/chromium-browser ] && [ -f /usr/bin/chromium ]; then \
 
 WORKDIR /opt/dashboard
 
-# Copy pre-built Next.js production assets and node_modules from stage 1
-COPY --from=builder /app/.next /opt/dashboard/.next
-COPY --from=builder /app/public /opt/dashboard/public
-COPY --from=builder /app/package.json /opt/dashboard/package.json
-COPY --from=builder /app/node_modules /opt/dashboard/node_modules
+# Copy the standalone Next.js server tree (server.js, its traced
+# node_modules subset, static assets and public files)
+COPY app-dist /opt/dashboard
 
 # Copy kiosk launch script and set executable permissions
 COPY bootc/scripts/launch-kiosk.sh /opt/dashboard/scripts/launch-kiosk.sh
@@ -53,6 +48,19 @@ RUN chmod +x /opt/dashboard/scripts/launch-kiosk.sh
 COPY bootc/systemd/dashboard-nextjs.service /etc/systemd/system/dashboard-nextjs.service
 COPY bootc/systemd/kiosk.service /etc/systemd/system/kiosk.service
 RUN systemctl enable dashboard-nextjs.service kiosk.service
+
+# Provision SSH public keys for root user administration
+RUN mkdir -p /root/.ssh && \
+    chmod 0700 /root/.ssh && \
+    curl -fsSL https://github.com/sparksis.keys -o /root/.ssh/authorized_keys && \
+    chmod 0600 /root/.ssh/authorized_keys
+
+# Configure SSH drop-in to permit key-based root login
+RUN mkdir -p /etc/ssh/sshd_config.d && \
+    echo "PermitRootLogin prohibit-password" > /etc/ssh/sshd_config.d/40-bootstrap.conf
+
+# Enable automatic update monitoring via bootc systemd timer
+RUN systemctl enable bootc-fetch-apply-updates.timer
 
 # Optional Wi-Fi credentials for automatic NetworkManager configuration
 ARG WIFI_SSID
