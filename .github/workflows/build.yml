@@ -1,0 +1,48 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+  attestations: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the app builder image
+        run: docker build --platform linux/arm64 -f bootc/Containerfile.builder -t app-builder .
+
+      - name: Extract app-dist from the builder image
+        run: |
+          docker create --name app-builder app-builder
+          docker cp app-builder:/app-dist ./app-dist
+          docker rm app-builder
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the host image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: bootc/Containerfile
+          push: true
+          tags: |
+            ghcr.io/lanark-house/dashboards:latest
+            ghcr.io/lanark-house/dashboards:sha-${{ github.sha }}
+          provenance: true
+          sbom: true
