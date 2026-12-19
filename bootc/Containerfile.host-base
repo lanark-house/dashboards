@@ -1,0 +1,35 @@
+ARG BOOTC_BASE=ghcr.io/lanark-house/chromium.bootc:stream9
+
+# Intermediate host base for the dashboards bootc image: the
+# Chromium base plus the runtime package set. It is built and pushed
+# as its own CI job so the final dashboard build starts from it in a
+# fresh guest and adds only the application layers.
+FROM ${BOOTC_BASE}
+
+# Install the Node.js LTS runtime, the X11 server, and essential
+# fonts. Chromium is carried by the base image and is not installed
+# here. Weak dependencies stay off: their packages (desktop portals,
+# pipewire, geoclue) are not used by the kiosk and only add layer
+# size. unclutter-xfixes is not published for aarch64 in EPEL 9, so it
+# installs separately where available; the kiosk script runs it only
+# when present. The installs run as separate layers so no single
+# layer commit carries the whole package set.
+RUN dnf -y install epel-release && \
+    dnf -y --setopt=install_weak_deps=False install \
+      nodejs \
+      npm \
+    && dnf clean all
+RUN dnf -y --setopt=install_weak_deps=False install \
+      xorg-x11-server-Xorg \
+      xorg-x11-xinit \
+      dejavu-sans-fonts \
+    && dnf clean all
+RUN dnf -y install unclutter-xfixes || true
+
+# Ensure chromium-browser and unclutter binary links exist
+RUN if [ ! -f /usr/bin/chromium-browser ] && [ -f /usr/bin/chromium ]; then \
+      ln -s /usr/bin/chromium /usr/bin/chromium-browser; \
+    fi && \
+    if [ ! -f /usr/bin/unclutter ] && [ -f /usr/bin/unclutter-xfixes ]; then \
+      ln -s /usr/bin/unclutter-xfixes /usr/bin/unclutter; \
+    fi

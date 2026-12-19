@@ -1,0 +1,44 @@
+ARG HOST_BASE=registry.gitlab.com/lanark.house/dashboards/dashboard-host-base:latest-arm64
+
+# Final dashboards bootc image: the intermediate host base (see
+# bootc/Containerfile.host-base) plus the application, the kiosk
+# script, and the systemd units. The Next.js application is built
+# separately with bootc/Containerfile.builder and supplied in the
+# build context as app-dist/ (the standalone server tree). The
+# remaining steps are grouped into as few layers as the file layout
+# allows, because each layer commit in the CI guest is slow.
+FROM ${HOST_BASE}
+
+WORKDIR /opt/dashboard
+
+# Copy the standalone Next.js server tree (server.js, its traced
+# node_modules subset, static assets and public files)
+COPY app-dist /opt/dashboard
+
+# Copy the kiosk launch script
+COPY bootc/scripts/launch-kiosk.sh /opt/dashboard/scripts/launch-kiosk.sh
+
+# Copy the systemd unit files
+COPY bootc/systemd/dashboard-nextjs.service bootc/systemd/kiosk.service /etc/systemd/system/
+
+# Optional Wi-Fi credentials for automatic NetworkManager configuration
+ARG WIFI_SSID
+ARG WIFI_PASSWORD
+ARG WIFI_PSK
+
+RUN chmod +x /opt/dashboard/scripts/launch-kiosk.sh && \
+    systemctl enable dashboard-nextjs.service kiosk.service && \
+    systemctl enable bootc-fetch-apply-updates.timer && \
+    mkdir -p /root/.ssh && \
+    chmod 0700 /root/.ssh && \
+    curl -fsSL https://github.com/sparksis.keys -o /root/.ssh/authorized_keys && \
+    chmod 0600 /root/.ssh/authorized_keys && \
+    mkdir -p /etc/ssh/sshd_config.d && \
+    echo "PermitRootLogin prohibit-password" > /etc/ssh/sshd_config.d/40-bootstrap.conf && \
+    if [ -n "$WIFI_SSID" ]; then \
+      WIFI_PASS="${WIFI_PASSWORD:-$WIFI_PSK}" ; \
+      mkdir -p /etc/NetworkManager/system-connections && \
+      printf '[connection]\nid=wifi\ntype=802-11-wireless\n\n[802-11-wireless]\nmode=infrastructure\nssid=%s\n\n[802-11-wireless-security]\nkey-mgmt=wpa-psk\npsk=%s\n\n[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n' "$WIFI_SSID" "$WIFI_PASS" > /etc/NetworkManager/system-connections/wifi.nmconnection && \
+      chmod 0600 /etc/NetworkManager/system-connections/wifi.nmconnection && \
+      chown root:root /etc/NetworkManager/system-connections/wifi.nmconnection ; \
+    fi

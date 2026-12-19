@@ -1,7 +1,9 @@
 #!/bin/bash
 
-# Hide cursor activity
-unclutter -idle 0.1 -root &
+# Hide cursor activity when unclutter is installed
+if command -v unclutter >/dev/null 2>&1; then
+  unclutter -idle 0.1 -root &
+fi
 
 # Launch Chromium in kiosk mode
 chromium-browser \
