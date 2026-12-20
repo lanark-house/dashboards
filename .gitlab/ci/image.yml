@@ -2,15 +2,14 @@
 # and boot them. Kata guests are amd64, so arm64 layers are built
 # through qemu-user emulation registered in the privileged guest.
 #
-# The dashboard image builds FROM the Chromium base image published
-# by lanark.house/agent-tools/chromium.bootc (ghcr.io/lanark-house/
-# chromium.bootc): the Chromium layer is committed there, on the
-# GitHub arm64 runners, because it exceeds the kata guest's memory.
-# The host build runs in two jobs in separate guests: the host-base
-# job commits the runtime package layers on the Chromium base and
-# pushes the intermediate image, and the dashboard job pulls that
-# image and adds only the application layers. A single guest does
-# not carry the full build's runtime or storage peak.
+# The dashboard image builds FROM the Fedora bootc base
+# (quay.io/fedora/fedora-bootc): the host-base job commits the
+# runtime package layers, including Chromium from Fedora's own
+# repositories, on that base and pushes the intermediate image,
+# and the dashboard job pulls that image and adds only the
+# application layers. The host build runs in two jobs in separate
+# guests because a single guest does not carry the full build's
+# runtime or storage peak.
 # Storage is native overlayfs on
 # tmpfs (disk-backed overlay passes the probe run but its layer
 # commits stall in this guest). Each candidate driver is tested with
@@ -66,8 +65,8 @@
 image:host-base-arm64:
   extends: .image-build
   script:
-    - time podman pull --platform linux/arm64 ghcr.io/lanark-house/chromium.bootc:stream9
-    - podman build --platform linux/arm64 --build-arg BOOTC_BASE="ghcr.io/lanark-house/chromium.bootc:stream9" -f bootc/Containerfile.host-base -t "$CI_REGISTRY_IMAGE/dashboard-host-base:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/dashboard-host-base:latest-arm64" .
+    - time podman pull --platform linux/arm64 quay.io/fedora/fedora-bootc:44
+    - podman build --platform linux/arm64 -f bootc/Containerfile.host-base -t "$CI_REGISTRY_IMAGE/dashboard-host-base:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/dashboard-host-base:latest-arm64" .
     - podman push "$CI_REGISTRY_IMAGE/dashboard-host-base:$CI_COMMIT_SHORT_SHA"
     - podman push "$CI_REGISTRY_IMAGE/dashboard-host-base:latest-arm64"
   rules:

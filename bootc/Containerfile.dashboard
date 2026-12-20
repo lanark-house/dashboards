@@ -33,3 +33,5 @@ RUN chmod +x /opt/dashboard/scripts/launch-kiosk.sh && \
     chmod 0600 /root/.ssh/authorized_keys && \
     mkdir -p /etc/ssh/sshd_config.d && \
     echo "PermitRootLogin prohibit-password" > /etc/ssh/sshd_config.d/40-bootstrap.conf
+
+RUN bootc container lint
