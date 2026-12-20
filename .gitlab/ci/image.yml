@@ -101,7 +101,7 @@ image:dashboard-bootc-arm64:
     - podman system reset --force
     - podman login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
     - time podman pull --platform linux/arm64 "$CI_REGISTRY_IMAGE/dashboard-host-base:$CI_COMMIT_SHORT_SHA"
-    - podman build --platform linux/arm64 --build-arg HOST_BASE="$CI_REGISTRY_IMAGE/dashboard-host-base:$CI_COMMIT_SHORT_SHA" --build-arg WIFI_SSID="${WIFI_SSID:-}" --build-arg WIFI_PASSWORD="${WIFI_PASSWORD:-}" -f "$CI_PROJECT_DIR/bootc/Containerfile.dashboard" -t "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64" "$CI_PROJECT_DIR"
+    - podman build --platform linux/arm64 --build-arg HOST_BASE="$CI_REGISTRY_IMAGE/dashboard-host-base:$CI_COMMIT_SHORT_SHA" -f "$CI_PROJECT_DIR/bootc/Containerfile.dashboard" -t "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64" "$CI_PROJECT_DIR"
     - podman push "$CI_REGISTRY_IMAGE/dashboard-bootc:$CI_COMMIT_SHORT_SHA"
     - podman push "$CI_REGISTRY_IMAGE/dashboard-bootc:latest-arm64"
   rules:
@@ -119,13 +119,12 @@ image:dashboard-bootc-arm64:
 
 # Flashable disk image for the Pi, converted from the published host
 # image with bootc-image-builder. Manual on purpose: a run is only
-# useful once the host image it converts is the one to flash, and the
-# network baked into that image (Ethernet, or Wi-Fi from the project's
-# WIFI_SSID / WIFI_PASSWORD build variables) is a deliberate choice.
-# The builder pulls the host image from the project registry with an
-# auth file mounted into it; the /dev/fuse device is passed because
-# the builder mounts the image with fuse-overlayfs inside its own
-# container.
+# useful once the host image it converts is the one to flash. The
+# published host image is secret-free; Wi-Fi is provisioned at flash
+# time, never in the image. The builder pulls the host image from the
+# project registry with an auth file mounted into it; the /dev/fuse
+# device is passed because the builder mounts the image with
+# fuse-overlayfs inside its own container.
 image:disk-arm64:
   image: quay.io/podman/stable:latest
   tags: [self-hosted, kata]
@@ -152,11 +151,15 @@ image:disk-arm64:
     # The builder labels its osbuild store with chcon, which cannot
     # write security contexts on overlayfs, so /store is a tmpfs
     # mount; the label security-opt is the builder's documented
-    # setting for SELinux hosts.
+    # setting for SELinux hosts. The builder also requires its own
+    # container storage at /var/lib/containers/storage: an empty
+    # tmpfs mount gives its podman a storage tree of its own to pull
+    # the host image into.
     - >-
       podman run --rm --privileged --device /dev/fuse
       --security-opt label=type:unconfined_t
       --mount type=tmpfs,destination=/store
+      --mount type=tmpfs,destination=/var/lib/containers/storage,tmpfs-size=17179869184
       -e REGISTRY_AUTH_FILE=/run/containers/auth.json
       -v "$CI_PROJECT_DIR/registry-auth.json:/run/containers/auth.json:ro"
       -v "$CI_PROJECT_DIR/output:/output"
