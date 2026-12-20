@@ -60,7 +60,10 @@ jobs:
     steps:
       # bootc-image-builder validates that it runs under rootful podman,
       # so the pull and the builder run both go through sudo and share
-      # the rootful storage mounted into the builder.
+      # the rootful storage mounted into the builder. The builder run
+      # uses the host user namespace and unconfined AppArmor/seccomp
+      # profiles: the runner's defaults deny the mounts and chowns
+      # osbuild performs on the pulled image.
       - name: Log in to GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
 
@@ -70,7 +73,9 @@ jobs:
       - name: Convert the host image to a flashable disk image
         run: |
           mkdir -p output
-          sudo podman run --rm --privileged \
+          sudo podman run --rm --privileged --userns=host \
+            --security-opt apparmor=unconfined \
+            --security-opt seccomp=unconfined \
             -v /var/lib/containers/storage:/var/lib/containers/storage \
             -v "${{ github.workspace }}/output:/output" \
             --label label=disable \
