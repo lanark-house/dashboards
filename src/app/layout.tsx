@@ -1,22 +1,22 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Plus_Jakarta_Sans, Playfair_Display } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const cormorant = localFont({
+  src: "../fonts/cormorant-garamond.woff2",
+  weight: "300 700",
   variable: "--font-serif",
 });
 
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
+const playfair = localFont({
+  src: "../fonts/playfair-display.woff2",
+  weight: "400 900",
   variable: "--font-display",
 });
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const jakarta = localFont({
+  src: "../fonts/plus-jakarta-sans.woff2",
+  weight: "200 800",
   variable: "--font-sans",
 });
 
