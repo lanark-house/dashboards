@@ -14,6 +14,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04-arm
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
     steps:
       - uses: actions/checkout@v4
 
@@ -36,6 +38,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push the host image
+        id: push
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -46,3 +49,42 @@ jobs:
             ghcr.io/lanark-house/dashboards:sha-${{ github.sha }}
           provenance: true
           sbom: true
+
+  disk:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Ensure podman is available
+        run: |
+          command -v podman >/dev/null || (sudo apt-get update && sudo apt-get install -y podman)
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Pull the host image just pushed
+        run: sudo podman pull ghcr.io/lanark-house/dashboards@${{ needs.build.outputs.digest }}
+
+      - name: Convert the host image to a flashable disk image
+        run: |
+          mkdir -p output
+          sudo podman run --rm --privileged \
+            -v /var/lib/containers/storage:/var/lib/containers/storage \
+            -v "${{ github.workspace }}/output:/output" \
+            --label label=disable \
+            quay.io/centos-bootc/bootc-image-builder:latest \
+            --type raw --rootfs ext4 --target-arch arm64 \
+            ghcr.io/lanark-house/dashboards@${{ needs.build.outputs.digest }}
+
+      - name: Compress the disk image
+        run: gzip -1 output/disk.raw
+
+      - name: Upload the disk image
+        uses: actions/upload-artifact@v4
+        with:
+          name: disk-image
+          path: output/disk.raw.gz
+          retention-days: 7
