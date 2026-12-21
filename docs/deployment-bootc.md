@@ -19,7 +19,6 @@ The `bootc` environment and kiosk orchestration files are organized as follows:
 │   └── deployment-bootc.md
 ├── bootc/
 │   ├── Containerfile
-│   ├── Containerfile.builder
 │   ├── systemd/
 │   │   ├── dashboard-nextjs.service
 │   │   └── kiosk.service
@@ -31,9 +30,9 @@ The `bootc` environment and kiosk orchestration files are organized as follows:
 
 ## Container Build (`bootc/Containerfile`)
 
-The host image is assembled from separate builds:
-1. `bootc/Containerfile.builder` builds the Next.js application and exports its standalone server tree, which the host build consumes as `app-dist/` in its build context.
-2. `bootc/Containerfile` packages Node.js, the X11 display server, unclutter, and essential fonts onto the chromium.bootc base: the Fedora IoT 45 bootc image plus the Chromium layer.
+The host image is a display appliance only:
+1. The Next.js application builds separately from the root `Containerfile` and ships as its own image; the host image does not contain it.
+2. `bootc/Containerfile` packages the Cage/Wayland kiosk and the host telemetry collector onto the chromium.bootc base: the Fedora IoT 45 bootc image plus the Chromium layer.
 3. It installs and enables the systemd service definitions that orchestrate boot behavior.
 4. It carries no network credentials: Wi-Fi is provisioned per host at install time, never as a build argument.
 

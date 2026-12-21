@@ -22,16 +22,14 @@ The bootc host image for the Frame Art Dashboard kiosk (Raspberry Pi 4 driving a
 
 ### 1. Building Locally
 
-The host image builds in two steps, matching CI: the application builder exports the standalone server tree as `app-dist/`, and the host build consumes it from its build context.
+The images build separately: the bootc host image packages the display appliance only, and the Next.js application ships as its own image from the root `Containerfile`.
 
 ```bash
-# Build the application and export its standalone server tree
-podman build --platform linux/arm64 -f bootc/Containerfile.builder -t app-builder .
-podman create --name app-builder app-builder
-podman cp app-builder:/app-dist .
-
 # Build the bootc host image on the chromium.bootc base
 podman build --platform linux/arm64 -f bootc/Containerfile -t dashboard-bootc:latest .
+
+# Build the application image
+podman build -f Containerfile -t dashboards-app:latest .
 ```
 
 The published image is secret-free: Wi-Fi is provisioned per host at install time, never as a build argument.
