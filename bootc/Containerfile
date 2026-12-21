@@ -17,15 +17,17 @@ RUN dnf -y --setopt=install_weak_deps=False install \
       cage \
       mesa-dri-drivers \
       mesa-vulkan-drivers \
+      wlr-randr \
       dejavu-sans-fonts \
     && dnf clean all
 
-# Copy the kiosk launch script
+# Copy the kiosk launch scripts
 COPY bootc/scripts/launch-kiosk.sh /usr/local/bin/launch-kiosk.sh
-RUN chmod +x /usr/local/bin/launch-kiosk.sh
+COPY bootc/scripts/kiosk-session.sh /usr/local/bin/kiosk-session.sh
+RUN chmod +x /usr/local/bin/launch-kiosk.sh /usr/local/bin/kiosk-session.sh
 
-# Kernel arguments for the kiosk display (the forced portrait
-# HDMI mode), applied by bootc on install and image switches.
+# Kernel arguments for the kiosk display (the forced landscape
+# HDMI signal), applied by bootc on install and image switches.
 COPY bootc/kargs.d/10-kiosk-display.toml /usr/lib/bootc/kargs.d/10-kiosk-display.toml
 
 # Copy the kiosk unit file and enable it. The service runs as the
