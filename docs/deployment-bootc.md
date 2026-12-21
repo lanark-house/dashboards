@@ -20,8 +20,6 @@ The `bootc` environment and kiosk orchestration files are organized as follows:
 ├── bootc/
 │   ├── Containerfile
 │   ├── Containerfile.builder
-│   ├── Containerfile.dashboard
-│   ├── Containerfile.host-base
 │   ├── systemd/
 │   │   ├── dashboard-nextjs.service
 │   │   └── kiosk.service
@@ -109,9 +107,9 @@ WantedBy=graphical.target
 
 ## CI/CD
 
-Two pipelines build the host image from the same Containerfiles:
+One pipeline builds the host image:
 
-- **GitHub Actions** (`.github/workflows/build.yml`) builds the application and the host image on native arm64 runners and publishes `ghcr.io/lanark-house/dashboards` (tags `latest` and `sha-<commit_sha>`); its disk job converts the published image with `bootc-image-builder` and uploads the raw disk image as a workflow artifact. All actions are pinned to full-length commit SHAs.
-- **GitLab CI** (`.gitlab/ci/image.yml`) builds the same image in kata guests in two jobs — the host-base job commits the runtime package layers on the chromium.bootc base, and the dashboard job adds the application layers — and publishes to the project registry. A manual disk job converts the published image the same way.
+- **GitHub Actions** (`.github/workflows/build.yml`) builds the application and the host image (`bootc/Containerfile`) on native arm64 runners and publishes `ghcr.io/lanark-house/dashboards` (tags `latest` and `sha-<commit_sha>`); its disk job converts the published image with `bootc-image-builder` and uploads the raw disk image as a workflow artifact. All actions are pinned to full-length commit SHAs.
+- **GitLab CI** runs the app checks only: lint, typecheck, and the Next.js build.
 
 Neither pipeline takes secrets. Wi-Fi is provisioned per host at install time, never as a build argument.

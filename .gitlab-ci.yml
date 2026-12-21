@@ -1,8 +1,8 @@
-# GitLab CI for the dashboards project. Job definitions live under
-# .gitlab/ci/ and are included from here as they land: the app jobs
-# in app.yml, the container image jobs in image.yml.
+# GitLab CI for the dashboards project: the app checks only (lint,
+# typecheck, Next.js build). Container image builds live in GitHub
+# Actions (.github/workflows/build.yml), which publishes the host
+# image to GHCR.
 include:
   - local: .gitlab/ci/app.yml
-  - local: .gitlab/ci/image.yml
 
-stages: [validate, test, build, deploy, cleanup]
+stages: [test, build]
