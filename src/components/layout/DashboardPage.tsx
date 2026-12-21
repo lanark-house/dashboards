@@ -11,7 +11,7 @@ import { ComicArtCarouselWidget } from "../organisms/ComicArtCarouselWidget";
 
 interface PersonalData {
   weather: {
-    temp: number;
+    temp: number | null;
     condition: string;
     summary: string;
   };
@@ -37,9 +37,9 @@ export const DashboardPage: React.FC = () => {
         {/* 1. Weather Frog Dynamic Title Hero */}
         <section className="mb-2">
           <WeatherFrogHeader
-            temp={personalData?.weather.temp ?? 72}
-            condition={personalData?.weather.condition ?? "Partly Sunny & Warm"}
-            summary={personalData?.weather.summary ?? "Expect pleasant mild winds, perfect for an evening walk."}
+            temp={personalData?.weather.temp ?? null}
+            condition={personalData?.weather.condition ?? "Loading"}
+            summary={personalData?.weather.summary ?? ""}
           />
         </section>
 

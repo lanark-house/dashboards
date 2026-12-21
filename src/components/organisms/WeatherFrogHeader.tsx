@@ -2,12 +2,13 @@ import React from "react";
 
 interface WeatherFrogProps {
   condition: string;
-  temp: number;
+  temp: number | null;
   summary: string;
 }
 
 export const WeatherFrogHeader: React.FC<WeatherFrogProps> = ({ condition, temp, summary }) => {
-  const isRainy = condition.toLowerCase().includes("rain");
+  const lowered = condition.toLowerCase();
+  const isRainy = lowered.includes("rain") || lowered.includes("snow");
 
   return (
     <div className="w-full bg-white/70 backdrop-blur-md border border-[#7A8B7B]/30 rounded-2xl p-4 shadow-sm flex items-center justify-between">
@@ -18,12 +19,12 @@ export const WeatherFrogHeader: React.FC<WeatherFrogProps> = ({ condition, temp,
             Current Weather & Forecast
           </span>
           <span className="text-[10px] bg-[#8EA483]/20 text-[#5C6F5D] px-2 py-0.5 rounded-full font-medium">
-            sensor.airdrie_summary
+            Airdrie
           </span>
         </div>
         <div className="flex items-baseline gap-3">
           <span className="font-serif-display text-5xl font-semibold text-[#2C3531]">
-            {temp}°F
+            {temp === null ? "—" : `${temp}°C`}
           </span>
           <span className="font-serif-display text-2xl text-[#C86D51]">
             {condition}

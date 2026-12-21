@@ -1,6 +1,33 @@
 import { NextResponse } from "next/server";
+import { getHomeData } from "@/lib/home-assistant";
 
 export async function GET() {
+  const home = await getHomeData();
+  const weather = home
+    ? {
+        temp: home.weather.temperature,
+        condition: home.weather.conditionLabel,
+        summary: [
+          home.weather.windSpeed !== null &&
+            `Wind ${home.weather.windSpeed} km/h`,
+          home.weather.humidity !== null &&
+            `Humidity ${home.weather.humidity}%`,
+          home.weather.visibility !== null &&
+            `Visibility ${home.weather.visibility} km`,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        location: "Airdrie",
+        sensorEntity: "weather.airdrie_forecast",
+      }
+    : {
+        temp: null,
+        condition: "Unavailable",
+        summary: "",
+        location: "Airdrie",
+        sensorEntity: "weather.airdrie_forecast",
+      };
+
   return NextResponse.json({
     status: "success",
     timestamp: new Date().toISOString(),
@@ -11,15 +38,7 @@ export async function GET() {
         album: "Caresse d'Amour",
         isPlaying: true,
       },
-      weather: {
-        temp: 72,
-        high: 76,
-        low: 62,
-        condition: "Partly Sunny & Warm",
-        summary: "Soft afternoon breeze with gentle sunbeams, ideal for an evening stroll.",
-        location: "Home Sanctuary",
-        sensorEntity: "sensor.airdrie_summary",
-      },
+      weather,
       reminders: [
         { id: "1", text: "Sunset walk at Botanical Garden", time: "6:30 PM", completed: false },
         { id: "2", text: "Pick up fresh dinner ingredients", time: "7:45 PM", completed: true },
