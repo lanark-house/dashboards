@@ -4,7 +4,7 @@
 # storage, and then builds bootc/Containerfile on its own: the kata
 # build guest's memory cannot hold the builder, base and host layers
 # in storage at the same time.
-FROM node:22-slim
+FROM node:25-slim
 
 WORKDIR /app
 
