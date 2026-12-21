@@ -4,7 +4,7 @@
 # is applied first: the panel is portrait-mounted and takes a
 # standard landscape signal, so the compositor output is rotated
 # to fill it. Chromium then runs as the session's application.
-wlr-randr --output HDMI-A-1 --transform 270
+wlr-randr --output HDMI-A-1 --transform 90
 
 exec chromium-browser \
   --kiosk \
