@@ -1,0 +1,21 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: dashboards
+  namespace: dashboards
+  labels:
+    app.kubernetes.io/name: dashboards
+spec:
+  parentRefs:
+    - name: internal
+      namespace: gateway
+  hostnames:
+    - dashboard.lanark.house
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: dashboards
+          port: 80
