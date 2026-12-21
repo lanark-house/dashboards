@@ -5,11 +5,11 @@ if command -v unclutter >/dev/null 2>&1; then
   unclutter -idle 0.1 -root &
 fi
 
-# Launch Chromium in kiosk mode. The service runs as root, and
-# Chromium refuses to start as root with the sandbox enabled, so
-# the sandbox is disabled for this single-purpose kiosk.
+# Launch Chromium in kiosk mode, as the kiosk user, with the
+# Chromium sandbox enabled. The page it loads is per-host state:
+# KIOSK_URL comes from /etc/kiosk.env via the unit's
+# EnvironmentFile, and defaults to the example.net test page.
 chromium-browser \
-  --no-sandbox \
   --kiosk \
   --no-first-run \
   --no-errdialogs \
@@ -18,4 +18,4 @@ chromium-browser \
   --simulate-outdated-no-au='Tue, 31 Dec 2099 23:59:59 GMT' \
   --window-size=1080,1920 \
   --window-position=0,0 \
-  http://localhost:3000
+  "${KIOSK_URL:-https://example.net}"

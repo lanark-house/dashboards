@@ -4,22 +4,16 @@ ARG BOOTC_BASE=ghcr.io/lanark-house/chromium.bootc:45@sha256:3602198f52737b78434
 # chromium.bootc base (the Fedora bootc base plus the Chromium
 # layer, committed on the GitHub arm64 runners because that layer
 # exceeds the memory available to the kata job guests) plus the
-# remaining runtime package set. It is built and pushed as its own
-# CI job so the final dashboard build starts from it in a fresh
-# guest and adds only the application layers.
+# X11 server and fonts. It is built and pushed as its own CI job
+# so the final kiosk build starts from it in a fresh guest and
+# adds only the kiosk script and unit.
 FROM ${BOOTC_BASE}
 
-# Install the Node.js runtime, the X11 server, and essential
-# fonts. Weak dependencies stay off: their packages (desktop
-# portals, pipewire, geoclue) are not used by the kiosk and only
-# add layer size. unclutter installs separately where available;
-# the kiosk script runs it only when present. The installs run
-# as separate layers so no single layer commit carries the whole
-# package set.
-RUN dnf -y --setopt=install_weak_deps=False install \
-      nodejs \
-      npm \
-    && dnf clean all
+# Install the X11 server and essential fonts. Weak dependencies
+# stay off: their packages (desktop portals, pipewire, geoclue)
+# are not used by the kiosk and only add layer size. unclutter
+# installs separately where available; the kiosk script runs it
+# only when present.
 RUN dnf -y --setopt=install_weak_deps=False install \
       xorg-x11-server-Xorg \
       xorg-x11-xinit \
