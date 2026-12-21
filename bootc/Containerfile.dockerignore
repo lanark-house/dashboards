@@ -1,0 +1,9 @@
+.git
+.github
+.gitlab
+node_modules
+.next
+out
+app-dist
+storybook-static
+*.log
