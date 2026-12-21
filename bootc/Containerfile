@@ -1,24 +1,24 @@
-ARG BOOTC_BASE=quay.io/fedora/fedora-bootc:44
+ARG BOOTC_BASE=ghcr.io/lanark-house/chromium.bootc:44@sha256:2816116ef04674768207c05184c75feb586e906ef84aceb80f0b0d0753a9b71d
 
-# bootc host image. The Next.js application is built separately with
+# bootc host image, built on the chromium.bootc base: the Fedora
+# bootc base plus the Chromium layer, committed on the GitHub arm64
+# runners because that layer exceeds the memory available to the
+# kata job guests. The Next.js application is built separately with
 # bootc/Containerfile.builder and supplied in the build context as
 # app-dist/ (the standalone server tree), so this build never holds
 # the builder layers in storage alongside the host layers.
 FROM ${BOOTC_BASE}
 
-# Install the Node.js runtime, Chromium, the X11 server, and
-# essential fonts, all from Fedora's own repositories. Weak
-# dependencies stay off: their packages (desktop portals,
-# pipewire, geoclue) are not used by the kiosk and only add layer
-# size. unclutter installs separately where available; the kiosk
-# script runs it only when present. The installs run as separate
-# layers so no single layer commit carries the whole package set.
+# Install the Node.js runtime, the X11 server, and essential
+# fonts. Weak dependencies stay off: their packages (desktop
+# portals, pipewire, geoclue) are not used by the kiosk and only
+# add layer size. unclutter installs separately where available;
+# the kiosk script runs it only when present. The installs run as
+# separate layers so no single layer commit carries the whole
+# package set.
 RUN dnf -y --setopt=install_weak_deps=False install \
       nodejs \
       npm \
-    && dnf clean all
-RUN dnf -y --setopt=install_weak_deps=False install \
-      chromium \
     && dnf clean all
 RUN dnf -y --setopt=install_weak_deps=False install \
       xorg-x11-server-Xorg \
@@ -27,11 +27,8 @@ RUN dnf -y --setopt=install_weak_deps=False install \
     && dnf clean all
 RUN dnf -y install unclutter || true
 
-# Ensure chromium-browser and unclutter binary links exist
-RUN if [ ! -f /usr/bin/chromium-browser ] && [ -f /usr/bin/chromium ]; then \
-      ln -s /usr/bin/chromium /usr/bin/chromium-browser; \
-    fi && \
-    if [ ! -f /usr/bin/unclutter ] && [ -f /usr/bin/unclutter-xfixes ]; then \
+# Ensure the unclutter binary link exists
+RUN if [ ! -f /usr/bin/unclutter ] && [ -f /usr/bin/unclutter-xfixes ]; then \
       ln -s /usr/bin/unclutter-xfixes /usr/bin/unclutter; \
     fi
 

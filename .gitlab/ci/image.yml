@@ -2,10 +2,12 @@
 # and boot them. Kata guests are amd64, so arm64 layers are built
 # through qemu-user emulation registered in the privileged guest.
 #
-# The dashboard image builds FROM the Fedora bootc base
-# (quay.io/fedora/fedora-bootc): the host-base job commits the
-# runtime package layers, including Chromium from Fedora's own
-# repositories, on that base and pushes the intermediate image,
+# The dashboard image builds FROM the chromium.bootc base
+# (ghcr.io/lanark-house/chromium.bootc): the Fedora bootc base
+# plus the Chromium layer, committed on the GitHub arm64 runners
+# because that layer exceeds the memory available to the kata
+# job guests. The host-base job commits the remaining runtime
+# package layers on that base and pushes the intermediate image,
 # and the dashboard job pulls that image and adds only the
 # application layers. The host build runs in two jobs in separate
 # guests because a single guest does not carry the full build's
@@ -65,7 +67,7 @@
 image:host-base-arm64:
   extends: .image-build
   script:
-    - time podman pull --platform linux/arm64 quay.io/fedora/fedora-bootc:44
+    - time podman pull --platform linux/arm64 ghcr.io/lanark-house/chromium.bootc:44@sha256:2816116ef04674768207c05184c75feb586e906ef84aceb80f0b0d0753a9b71d
     - podman build --platform linux/arm64 -f bootc/Containerfile.host-base -t "$CI_REGISTRY_IMAGE/dashboard-host-base:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/dashboard-host-base:latest-arm64" .
     - podman push "$CI_REGISTRY_IMAGE/dashboard-host-base:$CI_COMMIT_SHORT_SHA"
     - podman push "$CI_REGISTRY_IMAGE/dashboard-host-base:latest-arm64"
