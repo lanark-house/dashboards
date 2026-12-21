@@ -6,32 +6,58 @@ export type WidgetSize = "small" | "medium" | "large" | "xlarge";
 
 interface StandardWidgetProps {
   title: string;
+  /** Named footprint, kept for existing widgets. Explicit span props
+   * below take precedence. Every named size is an allowed grid
+   * footprint (see src/lib/grid/types.ts). */
   size?: WidgetSize;
+  /** Grid footprint in grid units, from the allowed sizes. */
+  colSpan?: number;
+  rowSpan?: number;
+  /** Explicit 1-based grid anchor; omit for auto-placement. */
+  colStart?: number;
+  rowStart?: number;
   loading?: boolean;
   icon?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 }
 
+const SIZE_SPANS: Record<WidgetSize, { colSpan: number; rowSpan: number }> = {
+  small: { colSpan: 1, rowSpan: 1 },
+  medium: { colSpan: 2, rowSpan: 1 },
+  large: { colSpan: 2, rowSpan: 2 },
+  xlarge: { colSpan: 3, rowSpan: 2 },
+};
+
 export const StandardWidget: React.FC<StandardWidgetProps> = ({
   title,
   size = "medium",
+  colSpan,
+  rowSpan,
+  colStart,
+  rowStart,
   loading = false,
   icon,
   children,
   className = "",
 }) => {
-  const sizeStyles: Record<WidgetSize, React.CSSProperties> = {
-    small: { gridColumn: "span 1 / span 1", gridRow: "span 1 / span 1" },
-    medium: { gridColumn: "span 2 / span 2", gridRow: "span 1 / span 1" },
-    large: { gridColumn: "span 2 / span 2", gridRow: "span 2 / span 2" },
-    xlarge: { gridColumn: "span 3 / span 3", gridRow: "span 3 / span 3" },
+  const cols = colSpan ?? SIZE_SPANS[size].colSpan;
+  const rows = rowSpan ?? SIZE_SPANS[size].rowSpan;
+  const placementStyle: React.CSSProperties = {
+    gridColumn:
+      colStart !== undefined
+        ? `${colStart} / span ${cols}`
+        : `span ${cols} / span ${cols}`,
+    gridRow:
+      rowStart !== undefined
+        ? `${rowStart} / span ${rows}`
+        : `span ${rows} / span ${rows}`,
   };
 
   return (
     <div
       style={{
-        ...sizeStyles[size],
+        ...placementStyle,
         backgroundColor: "rgba(255, 255, 255, 0.65)",
         border: "1px solid rgba(122, 139, 123, 0.25)",
         borderRadius: "1rem",
