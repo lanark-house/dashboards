@@ -18,6 +18,7 @@ StandardError=journal
 StateDirectory=kiosk
 Environment=HOME=/var/lib/kiosk
 Environment=WLR_LIBINPUT_NO_DEVICES=1
+Environment=KIOSK_URL=https://earth.nullschool.net/#current/wind/surface/level/orthographic=-90.00,0.00,589
 EnvironmentFile=-/etc/kiosk.env
 ExecStart=/usr/local/bin/launch-kiosk.sh
 ExecStartPost=+/usr/bin/chvt 7
