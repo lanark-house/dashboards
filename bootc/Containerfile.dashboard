@@ -10,6 +10,10 @@ FROM ${HOST_BASE}
 # Copy the kiosk launch script
 COPY bootc/scripts/launch-kiosk.sh /usr/local/bin/launch-kiosk.sh
 
+# Kernel arguments for the kiosk display (the forced portrait
+# HDMI mode), applied by bootc on install and image switches.
+COPY bootc/kargs.d/10-kiosk-display.toml /usr/lib/bootc/kargs.d/10-kiosk-display.toml
+
 # Copy the kiosk unit file
 COPY bootc/systemd/kiosk.service /etc/systemd/system/
 
