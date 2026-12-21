@@ -1,21 +1,22 @@
-ARG BOOTC_BASE=ghcr.io/lanark-house/chromium.bootc:stream9
+ARG BOOTC_BASE=ghcr.io/lanark-house/chromium.bootc:44@sha256:2816116ef04674768207c05184c75feb586e906ef84aceb80f0b0d0753a9b71d
 
-# bootc host image. The Next.js application is built separately with
+# bootc host image, built on the chromium.bootc base: the Fedora
+# bootc base plus the Chromium layer, committed on the GitHub arm64
+# runners because that layer exceeds the memory available to the
+# kata job guests. The Next.js application is built separately with
 # bootc/Containerfile.builder and supplied in the build context as
 # app-dist/ (the standalone server tree), so this build never holds
 # the builder layers in storage alongside the host layers.
 FROM ${BOOTC_BASE}
 
-# Install the Node.js LTS runtime, the X11 server, and essential
-# fonts. Chromium is carried by the base image and is not installed
-# here. Weak dependencies stay off: their packages (desktop portals,
-# pipewire, geoclue) are not used by the kiosk and only add layer
-# size. unclutter-xfixes is not published for aarch64 in EPEL 9, so it
-# installs separately where available; the kiosk script runs it only
-# when present. The installs run as separate layers so no single
-# layer commit carries the whole package set.
-RUN dnf -y install epel-release && \
-    dnf -y --setopt=install_weak_deps=False install \
+# Install the Node.js runtime, the X11 server, and essential
+# fonts. Weak dependencies stay off: their packages (desktop
+# portals, pipewire, geoclue) are not used by the kiosk and only
+# add layer size. unclutter installs separately where available;
+# the kiosk script runs it only when present. The installs run as
+# separate layers so no single layer commit carries the whole
+# package set.
+RUN dnf -y --setopt=install_weak_deps=False install \
       nodejs \
       npm \
     && dnf clean all
@@ -24,13 +25,10 @@ RUN dnf -y --setopt=install_weak_deps=False install \
       xorg-x11-xinit \
       dejavu-sans-fonts \
     && dnf clean all
-RUN dnf -y install unclutter-xfixes || true
+RUN dnf -y install unclutter || true
 
-# Ensure chromium-browser and unclutter binary links exist
-RUN if [ ! -f /usr/bin/chromium-browser ] && [ -f /usr/bin/chromium ]; then \
-      ln -s /usr/bin/chromium /usr/bin/chromium-browser; \
-    fi && \
-    if [ ! -f /usr/bin/unclutter ] && [ -f /usr/bin/unclutter-xfixes ]; then \
+# Ensure the unclutter binary link exists
+RUN if [ ! -f /usr/bin/unclutter ] && [ -f /usr/bin/unclutter-xfixes ]; then \
       ln -s /usr/bin/unclutter-xfixes /usr/bin/unclutter; \
     fi
 
@@ -49,18 +47,23 @@ COPY bootc/systemd/dashboard-nextjs.service /etc/systemd/system/dashboard-nextjs
 COPY bootc/systemd/kiosk.service /etc/systemd/system/kiosk.service
 RUN systemctl enable dashboard-nextjs.service kiosk.service
 
-# Provision SSH public keys for root user administration
-RUN mkdir -p /root/.ssh && \
-    chmod 0700 /root/.ssh && \
-    curl -fsSL https://github.com/sparksis.keys -o /root/.ssh/authorized_keys && \
-    chmod 0600 /root/.ssh/authorized_keys
+# Provision SSH public keys for root user administration. Root's
+# home is /var/roothome on the Fedora base, and /var is per-host
+# state an image switch does not carry in, so the keys live in
+# /usr with the image and the sshd drop-in names them as an
+# authorized-keys file alongside the per-host default.
+RUN mkdir -p /usr/share/dashboards && \
+    curl -fsSL https://github.com/sparksis.keys -o /usr/share/dashboards/root-authorized_keys && \
+    chmod 0600 /usr/share/dashboards/root-authorized_keys
 
 # Configure SSH drop-in to permit key-based root login
 RUN mkdir -p /etc/ssh/sshd_config.d && \
-    echo "PermitRootLogin prohibit-password" > /etc/ssh/sshd_config.d/40-bootstrap.conf
+    printf 'PermitRootLogin prohibit-password\nAuthorizedKeysFile /usr/share/dashboards/root-authorized_keys .ssh/authorized_keys\n' > /etc/ssh/sshd_config.d/40-bootstrap.conf
 
 # Enable automatic update monitoring via bootc systemd timer
 RUN systemctl enable bootc-fetch-apply-updates.timer
 
 # Wi-Fi is provisioned per host at install time; the image carries
 # no network credentials.
+
+RUN bootc container lint
