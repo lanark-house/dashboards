@@ -2,10 +2,19 @@
 Description=Chromium Kiosk Service
 After=dashboard-nextjs.service
 Wants=dashboard-nextjs.service
+Conflicts=getty@tty7.service
 
 [Service]
 Type=simple
-User=root
+User=kiosk
+Group=kiosk
+PAMName=login
+TTYPath=/dev/tty7
+TTYReset=yes
+TTYVHangup=yes
+StandardInput=tty
+StateDirectory=kiosk
+Environment=HOME=/var/lib/kiosk
 Environment=DISPLAY=:0
 ExecStart=/usr/bin/xinit /opt/dashboard/scripts/launch-kiosk.sh -- :0 vt7
 Restart=always

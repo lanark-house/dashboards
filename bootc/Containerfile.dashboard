@@ -28,7 +28,9 @@ COPY bootc/systemd/dashboard-nextjs.service bootc/systemd/kiosk.service /etc/sys
 # per-host state an image switch does not carry in, so the root
 # SSH keys live in /usr with the image and the sshd drop-in names
 # them as an authorized-keys file alongside the per-host default.
-RUN chmod +x /opt/dashboard/scripts/launch-kiosk.sh && \
+RUN useradd --system --home-dir /var/lib/kiosk --no-create-home --groups video,input,render kiosk && \
+    useradd --system --home-dir /var/lib/dashboard --no-create-home dashboard && \
+    chmod +x /opt/dashboard/scripts/launch-kiosk.sh && \
     systemctl enable dashboard-nextjs.service kiosk.service && \
     systemctl enable bootc-fetch-apply-updates.timer && \
     mkdir -p /usr/share/dashboards && \

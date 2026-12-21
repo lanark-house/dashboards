@@ -4,8 +4,11 @@ After=network.target
 
 [Service]
 Type=simple
-User=root
+User=dashboard
+Group=dashboard
 WorkingDirectory=/opt/dashboard
+StateDirectory=dashboard
+Environment=HOME=/var/lib/dashboard
 Environment=PORT=3000
 Environment=HOSTNAME=0.0.0.0
 ExecStart=/usr/bin/node /opt/dashboard/server.js

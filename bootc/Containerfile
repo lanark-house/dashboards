@@ -42,10 +42,14 @@ COPY app-dist /opt/dashboard
 COPY bootc/scripts/launch-kiosk.sh /opt/dashboard/scripts/launch-kiosk.sh
 RUN chmod +x /opt/dashboard/scripts/launch-kiosk.sh
 
-# Copy systemd unit files and enable them
+# Copy systemd unit files and enable them. Each service runs as
+# its own system user; the kiosk user carries the video, input,
+# and render groups for display and input device access.
 COPY bootc/systemd/dashboard-nextjs.service /etc/systemd/system/dashboard-nextjs.service
 COPY bootc/systemd/kiosk.service /etc/systemd/system/kiosk.service
-RUN systemctl enable dashboard-nextjs.service kiosk.service
+RUN useradd --system --home-dir /var/lib/kiosk --no-create-home --groups video,input,render kiosk && \
+    useradd --system --home-dir /var/lib/dashboard --no-create-home dashboard && \
+    systemctl enable dashboard-nextjs.service kiosk.service
 
 # Provision SSH public keys for root user administration. Root's
 # home is /var/roothome on the Fedora base, and /var is per-host
