@@ -24,10 +24,8 @@ COPY bootc/systemd/kiosk.service /etc/systemd/system/
 # per-host state an image switch does not carry in, so the root
 # SSH keys live in /usr with the image and the sshd drop-in names
 # them as an authorized-keys file alongside the per-host default.
-RUN groupadd --system --force video && \
-    groupadd --system --force input && \
-    groupadd --system --force render && \
-    useradd --system --home-dir /var/lib/kiosk --no-create-home --groups video,input,render kiosk && \
+COPY bootc/sysusers.d/kiosk.conf /usr/lib/sysusers.d/kiosk.conf
+RUN systemd-sysusers /usr/lib/sysusers.d/kiosk.conf && \
     chmod +x /usr/local/bin/launch-kiosk.sh && \
     systemctl enable kiosk.service && \
     systemctl enable bootc-fetch-apply-updates.timer && \
