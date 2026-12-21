@@ -21,23 +21,6 @@ jobs:
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
-      - name: Build the app builder image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: .
-          file: bootc/Containerfile.builder
-          push: false
-          load: true
-          tags: app-builder
-          cache-from: type=gha,scope=app-builder
-          cache-to: type=gha,mode=max,scope=app-builder
-
-      - name: Extract app-dist from the builder image
-        run: |
-          docker create --name app-builder app-builder
-          docker cp app-builder:/app-dist ./app-dist
-          docker rm app-builder
-
       - name: Log in to GHCR
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
@@ -103,3 +86,60 @@ jobs:
           name: disk-image
           path: output/disk.raw.xz
           retention-days: 7
+
+  app:
+    strategy:
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-24.04
+            arch: amd64
+          - platform: linux/arm64
+            runner: ubuntu-26.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the app image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: Containerfile
+          platforms: ${{ matrix.platform }}
+          push: true
+          tags: |
+            ghcr.io/lanark-house/dashboards-app:latest-${{ matrix.arch }}
+            ghcr.io/lanark-house/dashboards-app:sha-${{ github.sha }}-${{ matrix.arch }}
+          provenance: true
+          sbom: true
+          cache-from: type=gha,scope=app-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=app-${{ matrix.arch }}
+
+  app-manifest:
+    needs: app
+    runs-on: ubuntu-26.04-arm
+    steps:
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish the multi-arch manifest
+        run: |
+          docker buildx imagetools create \
+            -t ghcr.io/lanark-house/dashboards-app:latest \
+            -t ghcr.io/lanark-house/dashboards-app:sha-${{ github.sha }} \
+            ghcr.io/lanark-house/dashboards-app:sha-${{ github.sha }}-amd64 \
+            ghcr.io/lanark-house/dashboards-app:sha-${{ github.sha }}-arm64
