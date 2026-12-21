@@ -1,8 +1,10 @@
 # OpenTelemetry Collector configuration. The hostmetrics receiver
 # collects CPU, memory, disk, network, paging, load, and process
-# metrics from the host and exports them over OTLP. The collector
+# metrics from the host and exports them over OTLP/HTTP to the
+# lanark.house group's GitLab Observability endpoint. The collector
 # runs in a container; root_path points the receiver at the host
-# filesystem, mounted read-only at /hostfs.
+# filesystem, mounted read-only at /hostfs. The ingest token is
+# read from the collector's environment as GITLAB_OTEL_TOKEN.
 receivers:
   hostmetrics:
     root_path: /hostfs
@@ -29,13 +31,14 @@ processors:
     detectors: [env, system]
 
 exporters:
-  otlp:
-    # Set this endpoint to the SigNoz ingest endpoint.
-    endpoint: http://localhost:4317
+  otlphttp/gitlab:
+    endpoint: https://132555435.otel.gitlab-o11y.com:14318
+    headers:
+      Authorization: "Bearer ${env:GITLAB_OTEL_TOKEN}"
 
 service:
   pipelines:
     metrics:
       receivers: [hostmetrics]
       processors: [resourcedetection, batch]
-      exporters: [otlp]
+      exporters: [otlphttp/gitlab]
