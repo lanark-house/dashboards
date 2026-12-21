@@ -1,4 +1,4 @@
-ARG BOOTC_BASE=ghcr.io/lanark-house/chromium.bootc:44@sha256:2816116ef04674768207c05184c75feb586e906ef84aceb80f0b0d0753a9b71d
+ARG BOOTC_BASE=ghcr.io/lanark-house/chromium.bootc:45@sha256:3602198f52737b78434c786c3c7b7c89b53d3141260ef3da6c2513a8afb0a398
 
 # Intermediate host base for the dashboards bootc image: the
 # chromium.bootc base (the Fedora bootc base plus the Chromium
