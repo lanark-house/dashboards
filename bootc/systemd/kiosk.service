@@ -15,9 +15,9 @@ TTYVHangup=yes
 StandardInput=tty
 StateDirectory=kiosk
 Environment=HOME=/var/lib/kiosk
-Environment=DISPLAY=:0
+Environment=WLR_LIBINPUT_NO_DEVICES=1
 EnvironmentFile=-/etc/kiosk.env
-ExecStart=/usr/bin/xinit /usr/local/bin/launch-kiosk.sh -- :0 vt7
+ExecStart=/usr/local/bin/launch-kiosk.sh
 Restart=always
 RestartSec=5
 

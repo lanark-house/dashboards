@@ -8,22 +8,17 @@ ARG BOOTC_BASE=ghcr.io/lanark-house/chromium.bootc:45@sha256:3602198f52737b78434
 # named by KIOSK_URL in /etc/kiosk.env on the host.
 FROM ${BOOTC_BASE}
 
-# Install the X11 server and essential fonts. Weak dependencies
-# stay off: their packages (desktop portals, pipewire, geoclue)
-# are not used by the kiosk and only add layer size. unclutter
-# installs separately where available; the kiosk script runs it
-# only when present.
+# Install the Cage Wayland compositor, the Mesa GL/Vulkan
+# drivers for the Pi's V3D GPU, and essential fonts. Weak
+# dependencies stay off: their packages (desktop portals,
+# pipewire, geoclue) are not used by the kiosk and only add layer
+# size.
 RUN dnf -y --setopt=install_weak_deps=False install \
-      xorg-x11-server-Xorg \
-      xorg-x11-xinit \
+      cage \
+      mesa-dri-drivers \
+      mesa-vulkan-drivers \
       dejavu-sans-fonts \
     && dnf clean all
-RUN dnf -y install unclutter || true
-
-# Ensure the unclutter binary link exists
-RUN if [ ! -f /usr/bin/unclutter ] && [ -f /usr/bin/unclutter-xfixes ]; then \
-      ln -s /usr/bin/unclutter-xfixes /usr/bin/unclutter; \
-    fi
 
 # Copy the kiosk launch script
 COPY bootc/scripts/launch-kiosk.sh /usr/local/bin/launch-kiosk.sh
