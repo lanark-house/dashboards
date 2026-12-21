@@ -15,23 +15,20 @@ The **Frame Art Dashboard Framework** is engineered specifically for 32" Samsung
 
 ## Layout Topology
 
+The viewport is a strict 6-column × 12-row CSS grid (`src/lib/grid/`, solved by `layout-engine.ts`). Widgets are declared in `src/lib/widgets/registry.ts` and placed by `src/lib/widgets/config.ts`; the rules agents follow live in `AGENTS.md` under "Dashboard Grid & Widget Architecture Rules".
+
 ```
-+-------------------------------------------------------+
-|  [Header] Dynamic Weather Frog Title Hero             |
-|           (sensor.airdrie_summary + weather art)      |
-+-------------------------------------------------------+
-|  [Upper 65%] Primary Smart Home Telemetry &          |
-|              Financial Portfolio Assets               |
-|  [Upper 65%] DevOps Build Vitals & Server Health      |
-+-------------------------------------------------------+
-|  ====== [Clock Divider] Real-Time Time & Date ======  |
-+-------------------------------------------------------+
-|  [Middle] Shared Reminders, Notes & Music Now Playing |
-+-------------------------------------------------------+
-|  [Lower 35%] Comic & Botanical Art Carousel           |
-|              (r/comics top highlights)                |
-+-------------------------------------------------------+
+Rows 1-2   [Alert slot 6x2, only when an urgent alert is active]
+Rows 1-2   Weather Froggy Hero (6x2, static anchor 1,1)
+Rows 3-4   Home Telemetry (3x2, anchor 1,3) | Finances (3x2, anchor 4,3)
+Row  5     Life/Work Status (6x1, anchor 1,5)
+Row  6     Clock (6x1, anchor 1,6)
+Rows 7-12  Dynamic zone: Notes & Music, Comic Art, Art Carousel
+           (auto-placed first-fit), then Photo Frame backfill
+           fills every remaining cell (always 72/72)
 ```
+
+When an urgent alert is active, the alert occupies rows 1–2 and every lower zone shifts down two rows; dynamic overflow is trimmed rather than overflowing row 12.
 
 ---
 
