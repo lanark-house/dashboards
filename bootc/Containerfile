@@ -19,6 +19,7 @@ RUN dnf -y --setopt=install_weak_deps=False install \
       mesa-vulkan-drivers \
       wlr-randr \
       dejavu-sans-fonts \
+      podman \
     && dnf clean all
 
 # Copy the kiosk launch scripts
@@ -38,6 +39,13 @@ COPY bootc/pam.d/cage /etc/pam.d/cage
 COPY bootc/sysusers.d/kiosk.conf /usr/lib/sysusers.d/kiosk.conf
 RUN systemd-sysusers && \
     systemctl enable kiosk.service
+
+# Copy the OpenTelemetry Collector configuration and its Quadlet
+# unit. Podman runs the collector container under systemd; the
+# unit pins the collector image by digest and exports host metrics
+# over OTLP.
+COPY bootc/otelcol/config.yaml /etc/otelcol/config.yaml
+COPY bootc/quadlet/otelcol.container /etc/containers/systemd/otelcol.container
 
 # Provision SSH public keys for root user administration. Root's
 # home is /var/roothome on the Fedora base, and /var is per-host

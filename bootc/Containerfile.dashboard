@@ -1,10 +1,11 @@
 ARG HOST_BASE=registry.gitlab.com/lanark.house/dashboards/dashboard-host-base:latest-arm64
 
 # Final dashboards bootc image: the intermediate host base (see
-# bootc/Containerfile.host-base) plus the kiosk launch script and
-# the kiosk unit. The image is a display appliance only: it
-# carries no application server. The kiosk browser loads the URL
-# named by KIOSK_URL in /etc/kiosk.env on the host.
+# bootc/Containerfile.host-base) plus the kiosk launch script, the
+# kiosk unit, and the OpenTelemetry Collector Quadlet unit. The
+# image is a display appliance only: it carries no application server. The
+# kiosk browser loads the URL named by KIOSK_URL in /etc/kiosk.env
+# on the host.
 FROM ${HOST_BASE}
 
 # Copy the kiosk launch scripts
@@ -17,6 +18,13 @@ COPY bootc/kargs.d/10-kiosk-display.toml /usr/lib/bootc/kargs.d/10-kiosk-display
 
 # Copy the kiosk unit file
 COPY bootc/systemd/kiosk.service /etc/systemd/system/
+
+# Copy the OpenTelemetry Collector configuration and its Quadlet
+# unit. Podman runs the collector container under systemd; the
+# unit pins the collector image by digest.
+COPY bootc/otelcol/config.yaml /etc/otelcol/config.yaml
+COPY bootc/quadlet/otelcol.container /etc/containers/systemd/otelcol.container
+RUN dnf -y install podman && dnf clean all
 
 # Wi-Fi is provisioned per host at install time; the image carries
 # no network credentials.
