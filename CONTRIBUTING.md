@@ -12,17 +12,10 @@ Thank you for contributing to the Bootc Base Infrastructure and Dashboard Framew
 
 ### 2. Validating Containerfile Build Locally
 
-To test the `Containerfile` locally with Podman:
+To test the host image build locally with Podman, export the application tree first, then build the host image (the README's Building Locally section shows both steps):
 
 ```bash
-# Build base image locally
-podman build -t bootc-dashboard-bootstrap:local -f Containerfile .
-```
-
-To test multi-architecture builds using Docker Buildx:
-
-```bash
-docker buildx build --platform linux/amd64,linux/arm64 -f Containerfile .
+podman build --platform linux/arm64 -t dashboard-bootc:local -f bootc/Containerfile .
 ```
 
 ### 3. Application Development Workflow
@@ -45,5 +38,5 @@ pnpm run build
 
 1. **Commit Messages**: Follow Conventional Commits format (e.g., `feat: ...`, `fix: ...`, `docs: ...`, `ci: ...`).
 2. **Branch Naming**: Use descriptive branch names (`feature/`, `fix/`, `chore/`).
-3. **Multi-Arch Compliance**: Ensure changes to `Containerfile` build successfully across both `linux/amd64` and `linux/arm64` targets.
+3. **Target Platform**: The host image targets `linux/arm64` (Raspberry Pi 4); ensure changes to the `bootc/` Containerfiles build successfully for that platform.
 4. **Action SHA Pinning**: Any updates to GitHub Actions workflow files must exact-pin third-party actions to full commit SHAs with version comments.

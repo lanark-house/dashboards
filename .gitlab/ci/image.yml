@@ -76,7 +76,6 @@ image:host-base-arm64:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_COMMIT_BRANCH
       changes:
-        - Containerfile
         - bootc/**/*
         - src/**/*
         - package.json
@@ -110,7 +109,6 @@ image:dashboard-bootc-arm64:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_COMMIT_BRANCH
       changes:
-        - Containerfile
         - bootc/**/*
         - src/**/*
         - package.json

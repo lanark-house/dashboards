@@ -22,21 +22,19 @@ Foundational early GitOps bootc base image infrastructure and automated build pi
 
 ### 1. Building Locally
 
-You can build the base image locally using Podman or Docker:
+The host image builds in two steps, matching CI: the application builder exports the standalone server tree as `app-dist/`, and the host build consumes it from its build context.
 
 ```bash
-# Build multi-arch or single arch locally with Podman
-podman build -t ghcr.io/lanark-house/dashboards:latest -f Containerfile .
+# Build the application and export its standalone server tree
+podman build --platform linux/arm64 -f bootc/Containerfile.builder -t app-builder .
+podman create --name app-builder app-builder
+podman cp app-builder:/app-dist .
 
-# Build dashboard bootc image with optional Wi-Fi credential build arguments
-podman build \
-  --build-arg WIFI_SSID="YourNetworkName" \
-  --build-arg WIFI_PASSWORD="YourNetworkPassword" \
-  -f bootc/Containerfile \
-  -t dashboard-bootc:latest .
+# Build the bootc host image on the chromium.bootc base
+podman build --platform linux/arm64 -f bootc/Containerfile -t dashboard-bootc:latest .
 ```
 
-When `WIFI_SSID` is provided during build, a NetworkManager connection keyfile is constructed at `/etc/NetworkManager/system-connections/wifi.nmconnection` with 802-11-wireless and WPA-PSK settings and strict `0600` permissions owned by `root:root`.
+The published image is secret-free: Wi-Fi is provisioned per host at install time, never as a build argument.
 
 ### 2. Flashing & Installing via `bootc install`
 

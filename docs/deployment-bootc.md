@@ -1,8 +1,8 @@
-# Rocky Linux bootc Kiosk Deployment Guide
+# Fedora IoT bootc Kiosk Deployment Guide
 
 ## Architecture Context
 
-This document details deployment of the 9:16 Vertical Dashboard Framework inside an immutable **Rocky Linux / CentOS Stream `bootc`** container image configured for auto-starting Chromium in full kiosk mode.
+This document details deployment of the 9:16 Vertical Dashboard Framework inside an immutable **Fedora IoT `bootc`** container image configured for auto-starting Chromium in full kiosk mode.
 
 ---
 
@@ -14,11 +14,14 @@ The `bootc` environment and kiosk orchestration files are organized as follows:
 .
 ├── .github/
 │   └── workflows/
-│       └── bootc-build.yml
+│       └── build.yml
 ├── docs/
 │   └── deployment-bootc.md
 ├── bootc/
 │   ├── Containerfile
+│   ├── Containerfile.builder
+│   ├── Containerfile.dashboard
+│   ├── Containerfile.host-base
 │   ├── systemd/
 │   │   ├── dashboard-nextjs.service
 │   │   └── kiosk.service
@@ -30,11 +33,11 @@ The `bootc` environment and kiosk orchestration files are organized as follows:
 
 ## Container Build (`bootc/Containerfile`)
 
-The `bootc/Containerfile` uses a multi-stage build pattern:
-1. Builds the Next.js production build (`.next`, `public`, `package.json`, `node_modules`).
-2. Packages Node.js LTS, Chromium, X11 display server, unclutter, and essential fonts onto a `bootc`-compatible base image (`quay.io/centos-bootc/centos-bootc:stream9`).
-3. Installs and enables systemd service definitions to orchestrate boot behavior.
-4. Supports optional Wi-Fi credential build arguments (`WIFI_SSID` and `WIFI_PASSWORD` or `WIFI_PSK`). When `WIFI_SSID` is supplied at build time, a NetworkManager keyfile is automatically generated at `/etc/NetworkManager/system-connections/wifi.nmconnection` with `802-11-wireless` and `wpa-psk` parameters and strict `0600` permissions owned by `root:root`.
+The host image is assembled from separate builds:
+1. `bootc/Containerfile.builder` builds the Next.js application and exports its standalone server tree, which the host build consumes as `app-dist/` in its build context.
+2. `bootc/Containerfile` packages Node.js, the X11 display server, unclutter, and essential fonts onto the chromium.bootc base: the Fedora IoT 45 bootc image plus the Chromium layer.
+3. It installs and enables the systemd service definitions that orchestrate boot behavior.
+4. It carries no network credentials: Wi-Fi is provisioned per host at install time, never as a build argument.
 
 ---
 
