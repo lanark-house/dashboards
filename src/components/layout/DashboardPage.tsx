@@ -8,13 +8,16 @@ import { ArtCarouselWidget } from "../organisms/ArtCarouselWidget";
 import { ComicArtCarouselWidget } from "../organisms/ComicArtCarouselWidget";
 import { FinanceWidget } from "../organisms/FinanceWidget";
 import { HomeAssistantWidget } from "../organisms/HomeAssistantWidget";
+import { PhotoFrameWidget } from "../organisms/PhotoFrameWidget";
 import { SecondaryInfoWidget } from "../organisms/SecondaryInfoWidget";
 import { UrgentAlertBanner } from "../organisms/UrgentAlertBanner";
 import { WeatherFrogHeader } from "../organisms/WeatherFrogHeader";
 import { WorkPerformanceWidget } from "../organisms/WorkPerformanceWidget";
 import { solveLayout } from "../../lib/grid/layout-engine";
+import { packBackfill } from "../../lib/grid/backfill";
 import type { GridRect } from "../../lib/grid/types";
 import type { UrgentAlert } from "../../lib/alerts/store";
+import type { PhotoEntry } from "../../lib/photos/catalog";
 import { DEFAULT_LAYOUT } from "../../lib/widgets/config";
 
 interface PersonalData {
@@ -46,11 +49,19 @@ function sizeForRect(rect: GridRect): WidgetSize {
 export const DashboardPage: React.FC = () => {
   const [personalData, setPersonalData] = useState<PersonalData | null>(null);
   const [alerts, setAlerts] = useState<UrgentAlert[]>([]);
+  const [photos, setPhotos] = useState<PhotoEntry[]>([]);
 
   useEffect(() => {
     fetch("/api/personal")
       .then((res) => res.json())
       .then((json) => setPersonalData(json.data))
+      .catch((err) => console.error(err));
+  }, []);
+
+  useEffect(() => {
+    fetch("/api/photos")
+      .then((res) => res.json())
+      .then((json) => setPhotos(json.data?.photos ?? []))
       .catch((err) => console.error(err));
   }, []);
 
@@ -77,6 +88,10 @@ export const DashboardPage: React.FC = () => {
   const layout = useMemo(
     () => solveLayout({ ...DEFAULT_LAYOUT, hasUrgentAlert }),
     [hasUrgentAlert],
+  );
+  const backfillTiles = useMemo(
+    () => packBackfill(layout.emptyRects),
+    [layout],
   );
 
   const renderWidget = (widgetId: string, rect: GridRect) => {
@@ -127,6 +142,15 @@ export const DashboardPage: React.FC = () => {
               ) : (
                 renderWidget(placement.widgetId, placement.rect)
               )}
+            </div>
+          ))}
+          {backfillTiles.map((tile, i) => (
+            <div
+              key={`backfill-${tile.rect.col}-${tile.rect.row}`}
+              style={rectStyle(tile.rect)}
+              className="overflow-hidden"
+            >
+              <PhotoFrameWidget photos={photos} seed={i} />
             </div>
           ))}
         </StandardFrame>
