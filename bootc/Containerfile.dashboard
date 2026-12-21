@@ -35,9 +35,12 @@ RUN dnf -y install podman && dnf clean all
 # them as an authorized-keys file alongside the per-host default.
 COPY bootc/pam.d/cage /etc/pam.d/cage
 COPY bootc/sysusers.d/kiosk.conf /usr/lib/sysusers.d/kiosk.conf
+COPY bootc/scripts/fan-overlay.sh /usr/local/bin/fan-overlay.sh
+COPY bootc/systemd/fan-overlay.service /etc/systemd/system/fan-overlay.service
 RUN systemd-sysusers && \
-    chmod +x /usr/local/bin/launch-kiosk.sh /usr/local/bin/kiosk-session.sh && \
+    chmod +x /usr/local/bin/launch-kiosk.sh /usr/local/bin/kiosk-session.sh /usr/local/bin/fan-overlay.sh && \
     systemctl enable kiosk.service && \
+    systemctl enable fan-overlay.service && \
     systemctl enable bootc-fetch-apply-updates.timer && \
     mkdir -p /usr/share/dashboards && \
     curl -fsSL https://github.com/sparksis.keys -o /usr/share/dashboards/root-authorized_keys && \
