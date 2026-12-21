@@ -1,6 +1,6 @@
-# Bootc Dashboard Bootstrap
+# Dashboards Bootc Host Image
 
-Foundational early GitOps bootc base image infrastructure and automated build pipeline for host bootstrapping. Built on CentOS Stream 9 bootc (`quay.io/centos-bootc/centos-bootc:stream9`), this image provides automatic system update polling via `bootc-fetch-apply-updates.timer` and SSH public key provisioning for initial remote host administration.
+The bootc host image for the Frame Art Dashboard kiosk (Raspberry Pi 4 driving a Samsung The Frame in portrait). Built on the chromium.bootc base (Fedora IoT 45 plus the Chromium layer), it carries the dashboard application, the Chromium kiosk, automatic system update polling via `bootc-fetch-apply-updates.timer`, and SSH public key provisioning for remote host administration.
 
 ---
 
@@ -8,11 +8,11 @@ Foundational early GitOps bootc base image infrastructure and automated build pi
 
 | Attribute | Specification |
 | :--- | :--- |
-| **Target Image Name** | Bootc Dashboard Bootstrap |
-| **Supported Architectures** | `linux/amd64`, `linux/arm64` |
-| **Base Image** | `quay.io/centos-bootc/centos-bootc:stream9` |
+| **Target Image Name** | Dashboards bootc host image |
+| **Supported Architectures** | `linux/arm64` |
+| **Base Image** | `ghcr.io/lanark-house/chromium.bootc:45` (Fedora IoT 45 + Chromium) |
 | **Container Registry Target** | `ghcr.io/lanark-house/dashboards` |
-| **Manifest Tag Strategy** | Unified multi-arch manifest tag (`latest`, `sha-<commit_sha>`) |
+| **Manifest Tag Strategy** | Tags `latest` and `sha-<commit_sha>` |
 | **SSH Public Keys Source** | `https://github.com/sparksis.keys` |
 | **Auto-Update Service** | `bootc-fetch-apply-updates.timer` (systemd) |
 
@@ -22,21 +22,19 @@ Foundational early GitOps bootc base image infrastructure and automated build pi
 
 ### 1. Building Locally
 
-You can build the base image locally using Podman or Docker:
+The host image builds in two steps, matching CI: the application builder exports the standalone server tree as `app-dist/`, and the host build consumes it from its build context.
 
 ```bash
-# Build multi-arch or single arch locally with Podman
-podman build -t ghcr.io/lanark-house/dashboards:latest -f Containerfile .
+# Build the application and export its standalone server tree
+podman build --platform linux/arm64 -f bootc/Containerfile.builder -t app-builder .
+podman create --name app-builder app-builder
+podman cp app-builder:/app-dist .
 
-# Build dashboard bootc image with optional Wi-Fi credential build arguments
-podman build \
-  --build-arg WIFI_SSID="YourNetworkName" \
-  --build-arg WIFI_PASSWORD="YourNetworkPassword" \
-  -f bootc/Containerfile \
-  -t dashboard-bootc:latest .
+# Build the bootc host image on the chromium.bootc base
+podman build --platform linux/arm64 -f bootc/Containerfile -t dashboard-bootc:latest .
 ```
 
-When `WIFI_SSID` is provided during build, a NetworkManager connection keyfile is constructed at `/etc/NetworkManager/system-connections/wifi.nmconnection` with 802-11-wireless and WPA-PSK settings and strict `0600` permissions owned by `root:root`.
+The published image is secret-free: Wi-Fi is provisioned per host at install time, never as a build argument.
 
 ### 2. Flashing & Installing via `bootc install`
 
@@ -62,18 +60,18 @@ podman run \
   ghcr.io/lanark-house/dashboards:latest
 ```
 
-The automated GitHub Actions workflow (`.github/workflows/bootc-build.yml`) builds the bootc image using repository secrets `WIFI_SSID` and `WIFI_PASSWORD`, builds the `.qcow2` disk image, and uploads `output/qcow2/disk.qcow2` as a workflow artifact (`dashboard-bootc-qcow2`) via `actions/upload-artifact@v4`.
+The automated GitHub Actions workflow (`.github/workflows/build.yml`) builds the application and the bootc host image on arm64 runners and publishes the image to GHCR; its disk job converts the published image with `bootc-image-builder` and uploads the raw disk image as a workflow artifact. The image build takes no secrets: Wi-Fi is provisioned per host at install time.
 
 ### 3. Remote Administration & SSH Access
 
-* Authorized public SSH keys are automatically pulled during image build from `https://github.com/sparksis.keys` and stored at `/root/.ssh/authorized_keys` with `0600` permissions.
+* Authorized public SSH keys are pulled during image build from `https://github.com/sparksis.keys` and stored in the image at `/usr/share/dashboards/root-authorized_keys` with `0600` permissions; the sshd drop-in names that file as an authorized-keys file alongside the per-host default.
 * Root SSH key authentication is permitted via drop-in config `/etc/ssh/sshd_config.d/40-bootstrap.conf` (`PermitRootLogin prohibit-password`). Password authentication for root remains disabled.
 
 ### 4. Automatic Update Operations
 
 * The systemd timer `bootc-fetch-apply-updates.timer` is enabled by default.
 * It periodically polls `ghcr.io/lanark-house/dashboards:latest` for updated container layers.
-* When a new multi-arch container image manifest is pushed to `main`, running hosts download the delta and stage updates for seamless reboot application.
+* When a new container image is pushed to `main`, running hosts download the delta and stage updates for seamless reboot application.
 
 ---
 

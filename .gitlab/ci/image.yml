@@ -67,7 +67,7 @@
 image:host-base-arm64:
   extends: .image-build
   script:
-    - time podman pull --platform linux/arm64 ghcr.io/lanark-house/chromium.bootc:44@sha256:2816116ef04674768207c05184c75feb586e906ef84aceb80f0b0d0753a9b71d
+    - time podman pull --platform linux/arm64 ghcr.io/lanark-house/chromium.bootc:45@sha256:3602198f52737b78434c786c3c7b7c89b53d3141260ef3da6c2513a8afb0a398
     - podman build --platform linux/arm64 -f bootc/Containerfile.host-base -t "$CI_REGISTRY_IMAGE/dashboard-host-base:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/dashboard-host-base:latest-arm64" .
     - podman push "$CI_REGISTRY_IMAGE/dashboard-host-base:$CI_COMMIT_SHORT_SHA"
     - podman push "$CI_REGISTRY_IMAGE/dashboard-host-base:latest-arm64"
@@ -76,7 +76,6 @@ image:host-base-arm64:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_COMMIT_BRANCH
       changes:
-        - Containerfile
         - bootc/**/*
         - src/**/*
         - package.json
@@ -110,7 +109,6 @@ image:dashboard-bootc-arm64:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_COMMIT_BRANCH
       changes:
-        - Containerfile
         - bootc/**/*
         - src/**/*
         - package.json

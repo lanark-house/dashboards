@@ -1,8 +1,8 @@
-# Rocky Linux bootc Kiosk Deployment Guide
+# Fedora IoT bootc Kiosk Deployment Guide
 
 ## Architecture Context
 
-This document details deployment of the 9:16 Vertical Dashboard Framework inside an immutable **Rocky Linux / CentOS Stream `bootc`** container image configured for auto-starting Chromium in full kiosk mode.
+This document details deployment of the 9:16 Vertical Dashboard Framework inside an immutable **Fedora IoT `bootc`** container image configured for auto-starting Chromium in full kiosk mode.
 
 ---
 
@@ -14,11 +14,14 @@ The `bootc` environment and kiosk orchestration files are organized as follows:
 .
 ├── .github/
 │   └── workflows/
-│       └── bootc-build.yml
+│       └── build.yml
 ├── docs/
 │   └── deployment-bootc.md
 ├── bootc/
 │   ├── Containerfile
+│   ├── Containerfile.builder
+│   ├── Containerfile.dashboard
+│   ├── Containerfile.host-base
 │   ├── systemd/
 │   │   ├── dashboard-nextjs.service
 │   │   └── kiosk.service
@@ -30,11 +33,11 @@ The `bootc` environment and kiosk orchestration files are organized as follows:
 
 ## Container Build (`bootc/Containerfile`)
 
-The `bootc/Containerfile` uses a multi-stage build pattern:
-1. Builds the Next.js production build (`.next`, `public`, `package.json`, `node_modules`).
-2. Packages Node.js LTS, Chromium, X11 display server, unclutter, and essential fonts onto a `bootc`-compatible base image (`quay.io/centos-bootc/centos-bootc:stream9`).
-3. Installs and enables systemd service definitions to orchestrate boot behavior.
-4. Supports optional Wi-Fi credential build arguments (`WIFI_SSID` and `WIFI_PASSWORD` or `WIFI_PSK`). When `WIFI_SSID` is supplied at build time, a NetworkManager keyfile is automatically generated at `/etc/NetworkManager/system-connections/wifi.nmconnection` with `802-11-wireless` and `wpa-psk` parameters and strict `0600` permissions owned by `root:root`.
+The host image is assembled from separate builds:
+1. `bootc/Containerfile.builder` builds the Next.js application and exports its standalone server tree, which the host build consumes as `app-dist/` in its build context.
+2. `bootc/Containerfile` packages Node.js, the X11 display server, unclutter, and essential fonts onto the chromium.bootc base: the Fedora IoT 45 bootc image plus the Chromium layer.
+3. It installs and enables the systemd service definitions that orchestrate boot behavior.
+4. It carries no network credentials: Wi-Fi is provisioned per host at install time, never as a build argument.
 
 ---
 
@@ -104,33 +107,11 @@ WantedBy=graphical.target
 
 ---
 
-## CI/CD Workflow (`.github/workflows/bootc-build.yml`)
+## CI/CD
 
-The GitHub Actions workflow automates container compilation and raw/qcow2 disk image generation via `bootc-image-builder`:
+Two pipelines build the host image from the same Containerfiles:
 
-1. **Build Container Image**:
-   ```yaml
-   - name: Build OCI Container Image
-     env:
-       WIFI_SSID: ${{ secrets.WIFI_SSID }}
-       WIFI_PASSWORD: ${{ secrets.WIFI_PASSWORD }}
-     run: |
-       podman build \
-         --build-arg WIFI_SSID="$WIFI_SSID" \
-         --build-arg WIFI_PASSWORD="$WIFI_PASSWORD" \
-         -f bootc/Containerfile \
-         -t dashboard-bootc:latest .
-   ```
-   Requires GitHub Repository Secrets `WIFI_SSID` and `WIFI_PASSWORD` (if Wi-Fi auto-configuration is desired).
+- **GitHub Actions** (`.github/workflows/build.yml`) builds the application and the host image on native arm64 runners and publishes `ghcr.io/lanark-house/dashboards` (tags `latest` and `sha-<commit_sha>`); its disk job converts the published image with `bootc-image-builder` and uploads the raw disk image as a workflow artifact. All actions are pinned to full-length commit SHAs.
+- **GitLab CI** (`.gitlab/ci/image.yml`) builds the same image in kata guests in two jobs — the host-base job commits the runtime package layers on the chromium.bootc base, and the dashboard job adds the application layers — and publishes to the project registry. A manual disk job converts the published image the same way.
 
-2. **Generate Disk Image (`.qcow2`)**:
-   ```bash
-   podman run --rm --privileged \
-     -v /var/lib/containers/storage:/var/lib/containers/storage \
-     -v $(pwd)/output:/output \
-     quay.io/bootc/bootc-image-builder:latest \
-     --type qcow2 --local dashboard-bootc:latest
-   ```
-
-3. **Upload Disk Image Artifact**:
-   Uploads the generated qcow2 disk image (`output/qcow2/disk.qcow2`) as a workflow artifact named `dashboard-bootc-qcow2` using `actions/upload-artifact@v4`.
+Neither pipeline takes secrets. Wi-Fi is provisioned per host at install time, never as a build argument.
