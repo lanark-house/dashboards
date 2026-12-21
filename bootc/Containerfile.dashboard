@@ -1,10 +1,11 @@
 ARG HOST_BASE=registry.gitlab.com/lanark.house/dashboards/dashboard-host-base:latest-arm64
 
 # Final dashboards bootc image: the intermediate host base (see
-# bootc/Containerfile.host-base) plus the kiosk launch script and
-# the kiosk unit. The image is a display appliance only: it
-# carries no application server. The kiosk browser loads the URL
-# named by KIOSK_URL in /etc/kiosk.env on the host.
+# bootc/Containerfile.host-base) plus the kiosk launch script, the
+# kiosk unit, and the OpenTelemetry Collector. The image is a
+# display appliance only: it carries no application server. The
+# kiosk browser loads the URL named by KIOSK_URL in /etc/kiosk.env
+# on the host.
 FROM ${HOST_BASE}
 
 # Copy the kiosk launch script
@@ -12,6 +13,12 @@ COPY bootc/scripts/launch-kiosk.sh /usr/local/bin/launch-kiosk.sh
 
 # Copy the kiosk unit file
 COPY bootc/systemd/kiosk.service /etc/systemd/system/
+
+# Copy the OpenTelemetry Collector configuration and unit file
+ARG OTELCOL_VERSION=0.167.0
+ARG OTELCOL_SHA256=2d5c09d39b8bfb3d5d86c6d5646388ffbd59c08262129e1efa0e24a969ee14ad
+COPY bootc/otelcol/config.yaml /etc/otelcol/config.yaml
+COPY bootc/systemd/otelcol.service /etc/systemd/system/
 
 # Wi-Fi is provisioned per host at install time; the image carries
 # no network credentials.
@@ -21,8 +28,14 @@ COPY bootc/systemd/kiosk.service /etc/systemd/system/
 # SSH keys live in /usr with the image and the sshd drop-in names
 # them as an authorized-keys file alongside the per-host default.
 RUN useradd --system --home-dir /var/lib/kiosk --no-create-home --groups video,input,render kiosk && \
+    useradd --system --home-dir /var/lib/otelcol --no-create-home otelcol && \
+    curl -fsSL "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v${OTELCOL_VERSION}/otelcol-contrib_${OTELCOL_VERSION}_linux_arm64.tar.gz" -o /tmp/otelcol-contrib.tar.gz && \
+    echo "${OTELCOL_SHA256}  /tmp/otelcol-contrib.tar.gz" | sha256sum -c - && \
+    tar xzf /tmp/otelcol-contrib.tar.gz --no-same-owner -C /usr/local/bin otelcol-contrib && \
+    rm /tmp/otelcol-contrib.tar.gz && \
     chmod +x /usr/local/bin/launch-kiosk.sh && \
     systemctl enable kiosk.service && \
+    systemctl enable otelcol.service && \
     systemctl enable bootc-fetch-apply-updates.timer && \
     mkdir -p /usr/share/dashboards && \
     curl -fsSL https://github.com/sparksis.keys -o /usr/share/dashboards/root-authorized_keys && \

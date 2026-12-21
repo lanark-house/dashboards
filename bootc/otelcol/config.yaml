@@ -1,0 +1,38 @@
+# OpenTelemetry Collector configuration. The hostmetrics receiver
+# collects CPU, memory, disk, network, paging, load, and process
+# metrics from the host and exports them over OTLP.
+receivers:
+  hostmetrics:
+    collection_interval: 60s
+    scrapers:
+      cpu: {}
+      disk: {}
+      load: {}
+      filesystem: {}
+      memory: {}
+      network: {}
+      nfs: {}
+      paging: {}
+      process:
+        mute_process_name_error: true
+        mute_process_exe_error: true
+        mute_process_io_error: true
+      processes: {}
+      system: {}
+
+processors:
+  batch:
+  resourcedetection:
+    detectors: [env, system]
+
+exporters:
+  otlp:
+    # Set this endpoint to the SigNoz ingest endpoint.
+    endpoint: http://localhost:4317
+
+service:
+  pipelines:
+    metrics:
+      receivers: [hostmetrics]
+      processors: [resourcedetection, batch]
+      exporters: [otlp]
