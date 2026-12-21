@@ -24,6 +24,7 @@ COPY bootc/systemd/kiosk.service /etc/systemd/system/
 # per-host state an image switch does not carry in, so the root
 # SSH keys live in /usr with the image and the sshd drop-in names
 # them as an authorized-keys file alongside the per-host default.
+COPY bootc/pam.d/cage /etc/pam.d/cage
 COPY bootc/sysusers.d/kiosk.conf /usr/lib/sysusers.d/kiosk.conf
 RUN systemd-sysusers && \
     chmod +x /usr/local/bin/launch-kiosk.sh && \
