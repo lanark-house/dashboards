@@ -32,10 +32,8 @@ COPY bootc/kargs.d/10-kiosk-display.toml /usr/lib/bootc/kargs.d/10-kiosk-display
 # kiosk system user, which carries the video, input, and render
 # groups for display and input device access.
 COPY bootc/systemd/kiosk.service /etc/systemd/system/kiosk.service
-RUN groupadd --system --force video && \
-    groupadd --system --force input && \
-    groupadd --system --force render && \
-    useradd --system --home-dir /var/lib/kiosk --no-create-home --groups video,input,render kiosk && \
+COPY bootc/sysusers.d/kiosk.conf /usr/lib/sysusers.d/kiosk.conf
+RUN systemd-sysusers && \
     systemctl enable kiosk.service
 
 # Provision SSH public keys for root user administration. Root's
