@@ -28,9 +28,9 @@ RUN chmod +x /usr/local/bin/launch-kiosk.sh
 # kiosk system user, which carries the video, input, and render
 # groups for display and input device access.
 COPY bootc/systemd/kiosk.service /etc/systemd/system/kiosk.service
-RUN groupadd --system video && \
-    groupadd --system input && \
-    groupadd --system render && \
+RUN groupadd --system --force video && \
+    groupadd --system --force input && \
+    groupadd --system --force render && \
     useradd --system --home-dir /var/lib/kiosk --no-create-home --groups video,input,render kiosk && \
     systemctl enable kiosk.service
 
