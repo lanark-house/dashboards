@@ -1,11 +1,16 @@
 # OpenTelemetry Collector configuration. The hostmetrics receiver
 # collects CPU, memory, disk, network, paging, load, and process
-# metrics from the host and exports them over OTLP/HTTP to the
+# metrics from the host, and the journald receiver collects the
+# host's systemd journal. Both export over OTLP/HTTP to the
 # lanark.house group's GitLab Observability endpoint. The collector
-# runs in a container; root_path points the receiver at the host
+# runs in a container; root_path points the receivers at the host
 # filesystem, mounted read-only at /hostfs. The ingest token is
 # read from the collector's environment as GITLAB_OTEL_TOKEN.
 receivers:
+  journald:
+    root_path: /hostfs
+    journalctl_path: /usr/bin/journalctl
+    convert_to_semantic_conventions: true
   hostmetrics:
     root_path: /hostfs
     collection_interval: 60s
@@ -40,5 +45,9 @@ service:
   pipelines:
     metrics:
       receivers: [hostmetrics]
+      processors: [resourcedetection, batch]
+      exporters: [otlphttp/gitlab]
+    logs:
+      receivers: [journald]
       processors: [resourcedetection, batch]
       exporters: [otlphttp/gitlab]
