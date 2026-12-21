@@ -1,13 +1,21 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { ClockDivider } from "../templates/ClockDivider";
-import { WeatherFrogHeader } from "../organisms/WeatherFrogHeader";
-import { HomeAssistantWidget } from "../organisms/HomeAssistantWidget";
-import { FinanceWidget } from "../organisms/FinanceWidget";
-import { WorkPerformanceWidget } from "../organisms/WorkPerformanceWidget";
-import { SecondaryInfoWidget } from "../organisms/SecondaryInfoWidget";
+import { StandardFrame } from "../templates/StandardFrame";
+import type { WidgetSize } from "../templates/StandardWidget";
+import { ArtCarouselWidget } from "../organisms/ArtCarouselWidget";
 import { ComicArtCarouselWidget } from "../organisms/ComicArtCarouselWidget";
+import { FinanceWidget } from "../organisms/FinanceWidget";
+import { HomeAssistantWidget } from "../organisms/HomeAssistantWidget";
+import { SecondaryInfoWidget } from "../organisms/SecondaryInfoWidget";
+import { UrgentAlertBanner } from "../organisms/UrgentAlertBanner";
+import { WeatherFrogHeader } from "../organisms/WeatherFrogHeader";
+import { WorkPerformanceWidget } from "../organisms/WorkPerformanceWidget";
+import { solveLayout } from "../../lib/grid/layout-engine";
+import type { GridRect } from "../../lib/grid/types";
+import type { UrgentAlert } from "../../lib/alerts/store";
+import { DEFAULT_LAYOUT } from "../../lib/widgets/config";
 
 interface PersonalData {
   weather: {
@@ -17,8 +25,27 @@ interface PersonalData {
   };
 }
 
+const ALERT_POLL_MS = 15_000;
+
+function rectStyle(rect: GridRect): React.CSSProperties {
+  return {
+    gridColumn: `${rect.col} / span ${rect.colSpan}`,
+    gridRow: `${rect.row} / span ${rect.rowSpan}`,
+    minWidth: 0,
+    minHeight: 0,
+  };
+}
+
+function sizeForRect(rect: GridRect): WidgetSize {
+  if (rect.colSpan >= 3 && rect.rowSpan >= 2) return "xlarge";
+  if (rect.colSpan >= 2 && rect.rowSpan >= 2) return "large";
+  if (rect.colSpan >= 2) return "medium";
+  return "small";
+}
+
 export const DashboardPage: React.FC = () => {
   const [personalData, setPersonalData] = useState<PersonalData | null>(null);
+  const [alerts, setAlerts] = useState<UrgentAlert[]>([]);
 
   useEffect(() => {
     fetch("/api/personal")
@@ -27,46 +54,82 @@ export const DashboardPage: React.FC = () => {
       .catch((err) => console.error(err));
   }, []);
 
-  return (
-    <main className="w-screen h-screen artistic-background flex items-center justify-center p-3 overflow-hidden">
-      {/* 9:16 Portrait Viewport Container with inset picture frame matte border */}
-      <div className="h-full aspect-[9/16] frame-matte bg-[#F5F2EB]/95 border border-[#2C3531]/20 rounded-3xl shadow-2xl p-5 flex flex-col justify-between items-stretch overflow-hidden relative">
+  useEffect(() => {
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const res = await fetch("/api/alerts");
+        const json = await res.json();
+        if (!cancelled) setAlerts(json.data?.alerts ?? []);
+      } catch {
+        // Keep the last known alerts; the next poll retries.
+      }
+    };
+    poll();
+    const timer = setInterval(poll, ALERT_POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, []);
 
-        {/* EYE-LEVEL TOP ZONE (0% - 65% Height): Prominent Data Widgets */}
+  const hasUrgentAlert = alerts.length > 0;
+  const layout = useMemo(
+    () => solveLayout({ ...DEFAULT_LAYOUT, hasUrgentAlert }),
+    [hasUrgentAlert],
+  );
 
-        {/* 1. Weather Frog Dynamic Title Hero */}
-        <section className="mb-2">
+  const renderWidget = (widgetId: string, rect: GridRect) => {
+    switch (widgetId) {
+      case "weather-hero":
+        return (
           <WeatherFrogHeader
             temp={personalData?.weather.temp ?? null}
             condition={personalData?.weather.condition ?? "Loading"}
             summary={personalData?.weather.summary ?? ""}
           />
-        </section>
+        );
+      case "home-telemetry":
+        return <HomeAssistantWidget size={sizeForRect(rect)} />;
+      case "finances":
+        return <FinanceWidget size={sizeForRect(rect)} />;
+      case "life-work-status":
+        return <WorkPerformanceWidget size={sizeForRect(rect)} />;
+      case "clock":
+        return <ClockDivider />;
+      case "notes-music":
+        return <SecondaryInfoWidget />;
+      case "comic-art":
+        return <ComicArtCarouselWidget />;
+      case "art-carousel":
+        return <ArtCarouselWidget />;
+      default:
+        return null;
+    }
+  };
 
-        {/* 2. Primary Smart Home & Telemetry Cluster */}
-        <section className="grid grid-cols-2 gap-3 mb-2 flex-1">
-          <HomeAssistantWidget size="large" />
-          <FinanceWidget size="large" />
-        </section>
-
-        {/* 3. Server Vitals & Work Performance */}
-        <section className="mb-2 h-[120px]">
-          <WorkPerformanceWidget size="medium" />
-        </section>
-
-        {/* 4. Clock Divider Bridge */}
-        <ClockDivider className="my-1" />
-
-        {/* 5. Shared Notes, Reminders & Music Media */}
-        <section className="mb-2 h-[135px]">
-          <SecondaryInfoWidget />
-        </section>
-
-        {/* LOWER ZONE (70% - 100% Height): Bottom Decorative Carousel Art / Comic */}
-        <section className="h-[180px] shrink-0">
-          <ComicArtCarouselWidget />
-        </section>
-
+  return (
+    <main className="w-screen h-screen artistic-background flex items-center justify-center p-3 overflow-hidden">
+      {/* 9:16 Portrait Viewport Container with inset picture frame matte border */}
+      <div className="h-full aspect-[9/16] frame-matte bg-[#F5F2EB]/95 border border-[#2C3531]/20 rounded-3xl shadow-2xl overflow-hidden relative">
+        <StandardFrame>
+          {layout.placements.map((placement) => (
+            <div
+              key={placement.widgetId}
+              style={rectStyle(placement.rect)}
+              className="overflow-hidden"
+            >
+              {placement.zone === "alert" ? (
+                <UrgentAlertBanner
+                  alert={alerts[0]}
+                  additionalCount={alerts.length - 1}
+                />
+              ) : (
+                renderWidget(placement.widgetId, placement.rect)
+              )}
+            </div>
+          ))}
+        </StandardFrame>
       </div>
     </main>
   );
