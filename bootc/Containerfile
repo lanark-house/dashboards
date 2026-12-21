@@ -17,6 +17,7 @@ RUN dnf -y --setopt=install_weak_deps=False install \
       xorg-x11-server-Xorg \
       xorg-x11-xinit \
       dejavu-sans-fonts \
+      podman \
     && dnf clean all
 RUN dnf -y install unclutter || true
 
@@ -36,19 +37,12 @@ COPY bootc/systemd/kiosk.service /etc/systemd/system/kiosk.service
 RUN useradd --system --home-dir /var/lib/kiosk --no-create-home --groups video,input,render kiosk && \
     systemctl enable kiosk.service
 
-# Install the OpenTelemetry Collector binary and copy its
-# configuration and unit file. The service runs as the otelcol
-# system user and exports host metrics over OTLP.
-ARG OTELCOL_VERSION=0.167.0
-ARG OTELCOL_SHA256=2d5c09d39b8bfb3d5d86c6d5646388ffbd59c08262129e1efa0e24a969ee14ad
+# Copy the OpenTelemetry Collector configuration and its Quadlet
+# unit. Podman runs the collector container under systemd; the
+# unit pins the collector image by digest and exports host metrics
+# over OTLP.
 COPY bootc/otelcol/config.yaml /etc/otelcol/config.yaml
-COPY bootc/systemd/otelcol.service /etc/systemd/system/otelcol.service
-RUN curl -fsSL "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v${OTELCOL_VERSION}/otelcol-contrib_${OTELCOL_VERSION}_linux_arm64.tar.gz" -o /tmp/otelcol-contrib.tar.gz && \
-    echo "${OTELCOL_SHA256}  /tmp/otelcol-contrib.tar.gz" | sha256sum -c - && \
-    tar xzf /tmp/otelcol-contrib.tar.gz --no-same-owner -C /usr/local/bin otelcol-contrib && \
-    rm /tmp/otelcol-contrib.tar.gz && \
-    useradd --system --home-dir /var/lib/otelcol --no-create-home otelcol && \
-    systemctl enable otelcol.service
+COPY bootc/quadlet/otelcol.container /etc/containers/systemd/otelcol.container
 
 # Provision SSH public keys for root user administration. Root's
 # home is /var/roothome on the Fedora base, and /var is per-host

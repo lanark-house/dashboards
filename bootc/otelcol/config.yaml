@@ -1,8 +1,11 @@
 # OpenTelemetry Collector configuration. The hostmetrics receiver
 # collects CPU, memory, disk, network, paging, load, and process
-# metrics from the host and exports them over OTLP.
+# metrics from the host and exports them over OTLP. The collector
+# runs in a container; root_path points the receiver at the host
+# filesystem, mounted read-only at /hostfs.
 receivers:
   hostmetrics:
+    root_path: /hostfs
     collection_interval: 60s
     scrapers:
       cpu: {}
