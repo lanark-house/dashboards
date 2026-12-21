@@ -1,4 +1,4 @@
 # The panel takes a portrait signal: the HDMI output is forced to
 # a 1080x1920 mode. A landscape signal is scaled by the TV instead
 # of filling the display.
-kargs = ["video=HDMI-A-1:1080x1920@30"]
+kargs = ["video=HDMI-A-1:1080x1920@60"]
