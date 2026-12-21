@@ -6,7 +6,9 @@ if command -v unclutter >/dev/null 2>&1; then
 fi
 
 # Launch Chromium in kiosk mode, as the kiosk user, with the
-# Chromium sandbox enabled.
+# Chromium sandbox enabled. The page it loads is per-host state:
+# KIOSK_URL comes from /etc/kiosk.env via the unit's
+# EnvironmentFile, and defaults to a blank page.
 chromium-browser \
   --kiosk \
   --no-first-run \
@@ -16,4 +18,4 @@ chromium-browser \
   --simulate-outdated-no-au='Tue, 31 Dec 2099 23:59:59 GMT' \
   --window-size=1080,1920 \
   --window-position=0,0 \
-  http://localhost:3000
+  "${KIOSK_URL:-about:blank}"

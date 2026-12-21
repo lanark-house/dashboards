@@ -1,7 +1,7 @@
 [Unit]
 Description=Chromium Kiosk Service
-After=dashboard-nextjs.service
-Wants=dashboard-nextjs.service
+After=network-online.target
+Wants=network-online.target
 Conflicts=getty@tty7.service
 
 [Service]
@@ -16,7 +16,8 @@ StandardInput=tty
 StateDirectory=kiosk
 Environment=HOME=/var/lib/kiosk
 Environment=DISPLAY=:0
-ExecStart=/usr/bin/xinit /opt/dashboard/scripts/launch-kiosk.sh -- :0 vt7
+EnvironmentFile=-/etc/kiosk.env
+ExecStart=/usr/bin/xinit /usr/local/bin/launch-kiosk.sh -- :0 vt7
 Restart=always
 RestartSec=5
 

@@ -1,25 +1,17 @@
 ARG HOST_BASE=registry.gitlab.com/lanark.house/dashboards/dashboard-host-base:latest-arm64
 
 # Final dashboards bootc image: the intermediate host base (see
-# bootc/Containerfile.host-base) plus the application, the kiosk
-# script, and the systemd units. The Next.js application is built
-# separately with bootc/Containerfile.builder and supplied in the
-# build context as app-dist/ (the standalone server tree). The
-# remaining steps are grouped into as few layers as the file layout
-# allows, because each layer commit in the CI guest is slow.
+# bootc/Containerfile.host-base) plus the kiosk launch script and
+# the kiosk unit. The image is a display appliance only: it
+# carries no application server. The kiosk browser loads the URL
+# named by KIOSK_URL in /etc/kiosk.env on the host.
 FROM ${HOST_BASE}
 
-WORKDIR /opt/dashboard
-
-# Copy the standalone Next.js server tree (server.js, its traced
-# node_modules subset, static assets and public files)
-COPY app-dist /opt/dashboard
-
 # Copy the kiosk launch script
-COPY bootc/scripts/launch-kiosk.sh /opt/dashboard/scripts/launch-kiosk.sh
+COPY bootc/scripts/launch-kiosk.sh /usr/local/bin/launch-kiosk.sh
 
-# Copy the systemd unit files
-COPY bootc/systemd/dashboard-nextjs.service bootc/systemd/kiosk.service /etc/systemd/system/
+# Copy the kiosk unit file
+COPY bootc/systemd/kiosk.service /etc/systemd/system/
 
 # Wi-Fi is provisioned per host at install time; the image carries
 # no network credentials.
@@ -29,9 +21,8 @@ COPY bootc/systemd/dashboard-nextjs.service bootc/systemd/kiosk.service /etc/sys
 # SSH keys live in /usr with the image and the sshd drop-in names
 # them as an authorized-keys file alongside the per-host default.
 RUN useradd --system --home-dir /var/lib/kiosk --no-create-home --groups video,input,render kiosk && \
-    useradd --system --home-dir /var/lib/dashboard --no-create-home dashboard && \
-    chmod +x /opt/dashboard/scripts/launch-kiosk.sh && \
-    systemctl enable dashboard-nextjs.service kiosk.service && \
+    chmod +x /usr/local/bin/launch-kiosk.sh && \
+    systemctl enable kiosk.service && \
     systemctl enable bootc-fetch-apply-updates.timer && \
     mkdir -p /usr/share/dashboards && \
     curl -fsSL https://github.com/sparksis.keys -o /usr/share/dashboards/root-authorized_keys && \
