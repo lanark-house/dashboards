@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { StandardWidget, WidgetSize } from "../templates/StandardWidget";
 import { Badge } from "../atoms/Badge";
-import { CloverIcon } from "../atoms/CloverIcon";
+import { DashboardIcon } from "../atoms/DashboardIcon";
 
 const POLL_MS = 300_000;
 
@@ -51,7 +51,7 @@ export const WorkPerformanceWidget: React.FC<{ size?: WidgetSize }> = ({
       size={size}
       loading={loading}
       degraded={!loading && data === null}
-      icon={<CloverIcon className="w-4 h-4 text-pastel-frog" />}
+      icon={<DashboardIcon size="md" className="text-pastel-frog" />}
     >
       {data && (
         <div className="flex items-center justify-between h-full min-h-0 px-2 gap-4">

@@ -5,7 +5,7 @@ import { StandardWidget, WidgetSize } from "../templates/StandardWidget";
 import { MetricCard } from "../molecules/MetricCard";
 import { Sparkline } from "../molecules/Sparkline";
 import { StatusIndicator } from "../molecules/StatusIndicator";
-import { CloverIcon } from "../atoms/CloverIcon";
+import { DashboardIcon } from "../atoms/DashboardIcon";
 import type { FinancePayload } from "@/lib/finance/store";
 
 const POLL_MS = 300_000;
@@ -49,7 +49,8 @@ export const FinanceWidget: React.FC<{ size?: WidgetSize }> = ({ size = "medium"
       size={size}
       loading={loading}
       degraded={!loading && data === null}
-      icon={<CloverIcon className="w-4 h-4 text-pastel-frog" />}
+      degradedStatus="Finance feed paused"
+      icon={<DashboardIcon size="md" className="text-pastel-frog" />}
     >
       {data && (
         compact ? (

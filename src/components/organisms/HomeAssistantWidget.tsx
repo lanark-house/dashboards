@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { StandardWidget, WidgetSize } from "../templates/StandardWidget";
 import { Typography } from "../atoms/Typography";
 import { Badge } from "../atoms/Badge";
-import { CloverIcon } from "../atoms/CloverIcon";
+import { DashboardIcon } from "../atoms/DashboardIcon";
 import type { HomeData } from "@/lib/home-assistant";
 
 const POLL_MS = 60_000;
@@ -73,7 +73,8 @@ export const HomeAssistantWidget: React.FC<{ size?: WidgetSize }> = ({
       size={size}
       loading={loading}
       degraded={!loading && data === null}
-      icon={<CloverIcon className="w-4 h-4 text-pastel-frog" />}
+      degradedStatus="Home feed paused"
+      icon={<DashboardIcon size="md" className="text-pastel-frog" />}
     >
       {data ? (
         compact ? (

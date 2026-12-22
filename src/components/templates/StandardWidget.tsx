@@ -1,6 +1,6 @@
 import React from "react";
 import { Spinner } from "../atoms/Spinner";
-import { CloverIcon } from "../atoms/CloverIcon";
+import { DashboardIcon } from "../atoms/DashboardIcon";
 import { DegradedPlaceholder } from "../atoms/DegradedPlaceholder";
 
 export type WidgetSize = "small" | "medium" | "large" | "xlarge";
@@ -16,6 +16,9 @@ interface StandardWidgetProps {
   /** When true, the body renders the degraded placeholder instead of
    * children: the widget's data is missing or offline. */
   degraded?: boolean;
+  /** One-line status for the degraded placeholder, e.g. "Weather
+   * feed paused". Defaults to a generic resting line. */
+  degradedStatus?: string;
   icon?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
@@ -29,19 +32,22 @@ interface StandardWidgetProps {
  */
 export const StandardWidget: React.FC<StandardWidgetProps> = ({
   title,
+  size = "medium",
   loading = false,
   degraded = false,
+  degradedStatus,
   icon,
   children,
   className = "",
 }) => {
+  const compactForm = size === "small" || size === "medium";
   return (
     <div
       className={`surface-card relative flex h-full w-full flex-col justify-between overflow-hidden p-4 ${className}`}
     >
       <div className="mb-2 flex items-center justify-between border-b border-border-hairline pb-2">
         <div className="flex items-center gap-2">
-          {icon ? icon : <CloverIcon className="w-4 h-4 text-pastel-frog" />}
+          {icon ? icon : <DashboardIcon size="md" className="text-pastel-frog" />}
           <h3 className="font-serif-display text-sm font-semibold uppercase tracking-widest text-ink-primary">
             {title}
           </h3>
@@ -57,7 +63,11 @@ export const StandardWidget: React.FC<StandardWidgetProps> = ({
             <div className="h-3 w-4/5 rounded-sm bg-ink-muted/15" />
           </div>
         ) : degraded ? (
-          <DegradedPlaceholder className="flex-1" />
+          <DegradedPlaceholder
+            variant={compactForm ? "compact" : "standard"}
+            status={degradedStatus}
+            className={compactForm ? "" : "flex-1"}
+          />
         ) : (
           children
         )}
