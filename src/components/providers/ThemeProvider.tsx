@@ -70,7 +70,7 @@ const ThemeProviderCore: React.FC<ThemeProviderProps> = ({
       season: seasonOverride ?? resolved.season,
       weatherTheme,
       isDark: weatherOverride
-        ? isDarkForTheme(weatherTheme, false)
+        ? isDarkForTheme(weatherTheme, night)
         : resolved.isDark,
     };
   }, [now, weatherCondition, isNight, seasonOverride, weatherOverride]);
@@ -91,24 +91,28 @@ const ThemeProviderCore: React.FC<ThemeProviderProps> = ({
   );
 };
 
-const ThemeProviderWithOverrides: React.FC<
-  Omit<ThemeProviderProps, "seasonOverride" | "weatherOverride">
-> = (props) => {
+const ThemeProviderWithOverrides: React.FC<ThemeProviderProps> = (props) => {
   const searchParams = useSearchParams();
-  const seasonParam = searchParams.get("season");
-  const weatherParam = searchParams.get("weather");
+  // Outside a Next router context (Storybook, tests) the hook can
+  // return null; the URL overrides are simply absent there.
+  const seasonParam = searchParams?.get("season") ?? null;
+  const weatherParam = searchParams?.get("weather") ?? null;
   return (
     <ThemeProviderCore
       {...props}
-      seasonOverride={isSeason(seasonParam) ? seasonParam : null}
-      weatherOverride={isWeatherTheme(weatherParam) ? weatherParam : null}
+      seasonOverride={
+        isSeason(seasonParam) ? seasonParam : (props.seasonOverride ?? null)
+      }
+      weatherOverride={
+        isWeatherTheme(weatherParam)
+          ? weatherParam
+          : (props.weatherOverride ?? null)
+      }
     />
   );
 };
 
-export const ThemeProvider: React.FC<
-  Omit<ThemeProviderProps, "seasonOverride" | "weatherOverride">
-> = (props) => {
+export const ThemeProvider: React.FC<ThemeProviderProps> = (props) => {
   return (
     <Suspense fallback={<ThemeProviderCore {...props} />}>
       <ThemeProviderWithOverrides {...props} />
