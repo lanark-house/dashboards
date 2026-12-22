@@ -372,6 +372,17 @@ body {
   }
 }
 
+/* Night grading for the non-hero art plates: the daytime Froggy
+   plates (wind, fog, and the rest of the rotating set) sit beneath a
+   lantern-lit night hero at night, so under a dark theme they are
+   graded down — reduced brightness and saturation with a slight
+   cool shift — to belong to the same scene. The hero plate carries
+   its own night artwork and is never graded. */
+:root[data-dark="true"] .art-plate-media,
+:root[data-weather="night"] .art-plate-media {
+  filter: brightness(0.8) saturate(0.82) hue-rotate(-8deg);
+}
+
 @keyframes froggy-hero-bob {
   from { transform: translateY(0); }
   to { transform: translateY(-4px); }

@@ -50,7 +50,7 @@ export const FinanceWidget: React.FC<{ size?: WidgetSize }> = ({ size = "medium"
       loading={loading}
       degraded={!loading && data === null}
       degradedStatus="Finance feed paused"
-      icon={<DashboardIcon size="md" className="text-pastel-frog" />}
+      icon={<DashboardIcon name="finance" size="md" className="text-pastel-frog" />}
     >
       {data && (
         compact ? (

@@ -54,8 +54,8 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
     widgetId: "clock",
     component: ClockDivider,
     footprints: [
-      { colSpan: 2, height: 1 },
-      { colSpan: 6, height: 1 },
+      { colSpan: 2, height: 1.1 },
+      { colSpan: 6, height: 1.1 },
     ],
     heightBehaviour: "natural",
     persistence: "persistent",
@@ -66,8 +66,8 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
     widgetId: "life-work-status",
     component: WorkPerformanceWidget,
     footprints: [
-      { colSpan: 4, height: 1 },
-      { colSpan: 6, height: 1 },
+      { colSpan: 4, height: 1.1 },
+      { colSpan: 6, height: 1.1 },
       { colSpan: 3, height: 2 },
     ],
     heightBehaviour: "natural",

@@ -74,7 +74,7 @@ export const HomeAssistantWidget: React.FC<{ size?: WidgetSize }> = ({
       loading={loading}
       degraded={!loading && data === null}
       degradedStatus="Home feed paused"
-      icon={<DashboardIcon size="md" className="text-pastel-frog" />}
+      icon={<DashboardIcon name="home" size="md" className="text-pastel-frog" />}
     >
       {data ? (
         compact ? (

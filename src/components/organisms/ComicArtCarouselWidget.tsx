@@ -55,11 +55,11 @@ export const ComicArtCarouselWidget: React.FC = () => {
   return (
     <div
       data-testid="comic-art"
-      className="plate-mat flex h-full w-full flex-col justify-between rounded-plate bg-surface-card p-3"
+      className="plate-mat flex h-full w-full flex-col rounded-plate bg-surface-card p-3"
     >
       <div className="mb-2 flex items-center justify-between px-1">
         <div className="flex items-center gap-2">
-          <DashboardIcon size="md" className="text-pastel-frog" />
+          <DashboardIcon name="comic" size="md" className="text-pastel-frog" />
           <span className="font-serif-display text-sm font-semibold text-ink-primary">
             {current ? current.title : placard.title}
           </span>
@@ -69,20 +69,25 @@ export const ComicArtCarouselWidget: React.FC = () => {
         </span>
       </div>
 
-      <div className="relative aspect-[5/2] w-full overflow-hidden rounded-plate bg-surface-mat shadow-inner">
+      <div className="relative min-h-0 w-full flex-1 overflow-hidden rounded-plate bg-surface-mat shadow-inner">
         {current ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
             key={current.id}
             src={current.src}
             alt={current.title}
+            loading="lazy"
             onError={() =>
               setFailedIds((prev) => new Set(prev).add(current.id))
             }
             className="absolute inset-0 block h-full w-full object-contain"
           />
         ) : (
-          <ArtPlacard {...placard} className="absolute inset-0" />
+          <ArtPlacard
+            {...placard}
+            heading={false}
+            className="absolute inset-0"
+          />
         )}
       </div>
     </div>

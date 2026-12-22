@@ -3,9 +3,11 @@
 import React from "react";
 
 import { useTheme } from "../providers/ThemeProvider";
+import { artworkById } from "../../lib/artwork/catalog";
 import {
   FROGGY_PROP_LABELS,
   captionFor,
+  heroArtworkIdFor,
   heroImageFor,
 } from "../../lib/widgets/froggy-hero";
 
@@ -20,10 +22,13 @@ import {
 export const HeroArtPlate: React.FC = () => {
   const theme = useTheme();
   const caption = captionFor(theme.weatherTheme, theme.season);
+  const artworkTitle =
+    artworkById(heroArtworkIdFor(theme.weatherTheme))?.title ??
+    "Seasonal Froggy artwork";
+  const heroAlt = `${artworkTitle} — ${caption.charAt(0).toLowerCase()}${caption.slice(1)}`;
 
   return (
     <section
-      aria-label="Seasonal artwork"
       data-testid="hero-art-plate"
       data-season={theme.season}
       data-weather={theme.weatherTheme}
@@ -32,7 +37,8 @@ export const HeroArtPlate: React.FC = () => {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={heroImageFor(theme.weatherTheme)}
-        alt=""
+        alt={heroAlt}
+        fetchPriority="high"
         className="froggy-hero-bob absolute inset-0 h-full w-full object-cover"
       />
       <div className="caption-bar absolute inset-x-0 bottom-0 z-10">

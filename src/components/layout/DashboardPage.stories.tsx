@@ -382,6 +382,13 @@ export const MixedDegraded: Story = {
   },
 };
 
+export const WinterNightMixedDegraded: Story = {
+  parameters: {
+    dashboardStub: { responses: MIXED_DEGRADED_RESPONSES },
+    dashboardScene: { season: 'winter', weather: 'night', isNight: true },
+  },
+};
+
 export const DegradedOffline: Story = {
   parameters: {
     dashboardStub: { offline: true },

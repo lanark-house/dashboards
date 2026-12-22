@@ -43,9 +43,11 @@ export const StandardWidget: React.FC<StandardWidgetProps> = ({
   const compactForm = size === "small" || size === "medium";
   return (
     <div
-      className={`surface-card relative flex h-full w-full flex-col justify-between overflow-hidden p-4 ${className}`}
+      className={`surface-card relative flex h-full w-full flex-col justify-between overflow-hidden ${compactForm ? "p-3" : "p-4"} ${className}`}
     >
-      <div className="mb-2 flex items-center justify-between border-b border-border-hairline pb-2">
+      <div
+        className={`flex items-center justify-between border-b border-border-hairline ${compactForm ? "mb-1.5 pb-1.5" : "mb-2 pb-2"}`}
+      >
         <div className="flex items-center gap-2">
           {icon ? icon : <DashboardIcon size="md" className="text-pastel-frog" />}
           <h3 className="font-serif-display text-sm font-semibold uppercase tracking-widest text-ink-primary">

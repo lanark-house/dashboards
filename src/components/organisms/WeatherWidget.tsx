@@ -64,7 +64,7 @@ export const WeatherWidget: React.FC<{ size?: WidgetSize }> = ({
       loading={loading}
       degraded={degraded}
       degradedStatus="Weather feed paused"
-      icon={<DashboardIcon size="md" className="text-pastel-sky" />}
+      icon={<DashboardIcon name="weather" size="md" className="text-pastel-sky" />}
     >
       {data && !degraded ? (
         compact ? (
