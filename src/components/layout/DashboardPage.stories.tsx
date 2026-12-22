@@ -287,6 +287,7 @@ const MIXED_DEGRADED_RESPONSES: Record<string, unknown> = {
   },
   '/api/home-assistant': { status: 'success', data: null },
   '/api/finance': { status: 'success', data: null },
+  '/api/work-performance': { status: 'unavailable', data: null },
 };
 
 const now = Date.now();

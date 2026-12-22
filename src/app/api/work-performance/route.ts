@@ -1,18 +1,16 @@
 import { NextResponse } from "next/server";
 
+/**
+ * No work-performance source is wired: nothing in this deployment
+ * reads GitLab, CI, or host metrics. The endpoint reports
+ * unavailable — the shape the home-assistant route uses for the
+ * same situation — and the widget rests on its degraded placard
+ * rather than presenting invented vitals as live.
+ */
 export async function GET() {
   return NextResponse.json({
-    status: "success",
+    status: "unavailable",
     timestamp: new Date().toISOString(),
-    data: {
-      openPRs: 2,
-      ciSuccessRate: 99.4,
-      buildStatus: "PASSING",
-      commitsToday: 14,
-      serverHealth: {
-        cpuUsage: 18,
-        memoryUsage: 42,
-      },
-    },
+    data: null,
   });
 }

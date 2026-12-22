@@ -51,6 +51,7 @@ export const WorkPerformanceWidget: React.FC<{ size?: WidgetSize }> = ({
       size={size}
       loading={loading}
       degraded={!loading && data === null}
+      degradedStatus="DevOps feed paused"
       icon={<DashboardIcon name="server" size="md" className="text-pastel-frog" />}
     >
       {data && (

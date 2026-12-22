@@ -123,8 +123,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
     widgetId: "home-telemetry",
     component: HomeAssistantWidget,
     footprints: [
-      { colSpan: 2, height: 1.1 },
-      { colSpan: 2, height: 2 },
+      { colSpan: 2, height: 1.1, maxHeight: 2 },
       { colSpan: 3, height: 2 },
     ],
     heightBehaviour: "natural",
@@ -136,8 +135,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
     widgetId: "finances",
     component: FinanceWidget,
     footprints: [
-      { colSpan: 2, height: 1.1 },
-      { colSpan: 2, height: 2 },
+      { colSpan: 2, height: 1.1, maxHeight: 2 },
       { colSpan: 3, height: 2 },
     ],
     heightBehaviour: "natural",

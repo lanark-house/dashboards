@@ -70,10 +70,6 @@
   --rim-daylight-sun: #FDE6A8;
   --glass-surface-snow: rgba(255, 255, 255, 0.14);
   --glass-surface-light: rgba(255, 255, 255, 0.55);
-  /* Caption scrim for bars laid over artwork: tinted with the
-     canvas, so it is dark under dark themes and light under light
-     ones and the caption ink keeps its contrast over any image. */
-  --surface-caption: color-mix(in srgb, var(--surface-canvas) 85%, transparent);
   --glass-blur-snow: 18px;
   --glass-blur-light: 14px;
   --glass-rim-mask: linear-gradient(
@@ -225,8 +221,8 @@
 :root[data-dark="true"] .frame-matte {
   box-shadow:
     inset 0 0 0 1px rgba(245, 242, 235, 0.14),
-    inset 0 0 0 12px var(--surface-mat),
-    inset 0 0 0 13px rgba(245, 242, 235, 0.10);
+    inset 0 0 0 6px var(--surface-mat),
+    inset 0 0 0 7px rgba(245, 242, 235, 0.10);
 }
 
 body {
@@ -251,12 +247,14 @@ body {
     url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.035'/%3E%3C/svg%3E");
 }
 
-/* Picture frame inner matte border */
+/* Picture frame inner matte border: one deliberate inset ring,
+   kept to a single mat line so the plates sit close to the canvas
+   edge instead of nesting inside stacked insets. */
 .frame-matte {
   box-shadow:
     inset 0 0 0 1px var(--border-hairline),
-    inset 0 0 0 12px var(--surface-mat),
-    inset 0 0 0 13px var(--border-hairline);
+    inset 0 0 0 6px var(--surface-mat),
+    inset 0 0 0 7px var(--border-hairline);
 }
 
 @layer components {
@@ -277,15 +275,6 @@ body {
     -webkit-backdrop-filter: blur(var(--glass-blur-light)) saturate(120%);
     backdrop-filter: blur(var(--glass-blur-light)) saturate(120%);
     color: var(--ink-glass);
-  }
-
-  /* The caption bar over artwork: canvas-tinted scrim with a soft
-     blur, read with the standard ink pair. */
-  .caption-bar {
-    background: var(--surface-caption);
-    -webkit-backdrop-filter: blur(8px) saturate(120%);
-    backdrop-filter: blur(8px) saturate(120%);
-    color: var(--ink-primary);
   }
 
   /* A glass card with the diagonal pastel rim: the rim gradient is
