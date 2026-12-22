@@ -97,6 +97,9 @@ jobs:
           - arch: amd64
             platform: linux/amd64
             runner: ubuntu-26.04
+          # The arm64 leg and the app-manifest job that joins the per-arch
+          # images into the multi-arch tags:
+          # https://gitlab.com/lanark.house/dashboards/-/merge_requests/46
           # - arch: arm64
           #   platform: linux/arm64
           #   runner: ubuntu-26.04-arm
