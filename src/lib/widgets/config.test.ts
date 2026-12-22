@@ -1,50 +1,78 @@
 import { describe, expect, it } from "vitest";
 
-import { solveLayout } from "../grid/layout-engine";
-import { DEFAULT_LAYOUT } from "./config";
-import { getWidgetDefinition } from "./registry";
+import { resolveComposition } from "../composition/validate";
+import { packMasonry } from "../masonry/pack";
+import {
+  ALERT_HEIGHT_UNITS,
+  FILL_TOLERANCE_UNITS,
+  FRAME_HEIGHT_UNITS,
+} from "../masonry/types";
+import { DEFAULT_COMPOSITION } from "./config";
+import { footprintFor, getWidgetDefinition } from "./registry";
 
-describe("DEFAULT_LAYOUT against the widget registry", () => {
-  it("references only registered widgets, in their registered zones", () => {
-    for (const spec of DEFAULT_LAYOUT.staticWidgets) {
-      expect(getWidgetDefinition(spec.widgetId).zone).toBe("static");
-    }
-    for (const spec of DEFAULT_LAYOUT.dynamicWidgets) {
-      expect(getWidgetDefinition(spec.widgetId).zone).toBe("dynamic");
-    }
-  });
-
-  it("uses only footprints each widget allows", () => {
-    const specs = [
-      ...DEFAULT_LAYOUT.staticWidgets,
-      ...DEFAULT_LAYOUT.dynamicWidgets,
-    ];
-    for (const spec of specs) {
-      const { allowedSizes } = getWidgetDefinition(spec.widgetId);
-      expect(
-        allowedSizes.some(
-          (s) => s.colSpan === spec.colSpan && s.rowSpan === spec.rowSpan,
-        ),
-        `${spec.widgetId} at ${spec.colSpan}x${spec.rowSpan}`,
-      ).toBe(true);
+describe("DEFAULT_COMPOSITION against the widget registry", () => {
+  it("references only registered widgets, each placed once", () => {
+    const seen = new Set<string>();
+    for (const item of DEFAULT_COMPOSITION) {
+      expect(getWidgetDefinition(item.widgetId)).toBeDefined();
+      expect(seen.has(item.widgetId)).toBe(false);
+      seen.add(item.widgetId);
     }
   });
 
-  it("solves cleanly with and without an urgent alert", () => {
-    for (const hasUrgentAlert of [false, true]) {
-      const result = solveLayout({ ...DEFAULT_LAYOUT, hasUrgentAlert });
-      const placedIds = result.placements
-        .filter((p) => p.zone !== "alert")
-        .map((p) => p.widgetId)
-        .sort();
-      const configuredIds = [
-        ...DEFAULT_LAYOUT.staticWidgets,
-        ...DEFAULT_LAYOUT.dynamicWidgets,
-      ]
-        .map((s) => s.widgetId)
-        .sort();
-      expect(placedIds).toEqual(configuredIds);
-      expect(result.overflowWidgetIds).toEqual([]);
+  it("uses only footprints each widget declares, at permitted heights", () => {
+    for (const item of DEFAULT_COMPOSITION) {
+      const definition = getWidgetDefinition(item.widgetId);
+      const footprint = footprintFor(definition, item.colSpan);
+      expect(footprint, `${item.widgetId} at ${item.colSpan} columns`).not.toBeNull();
+      if (footprint && item.height !== undefined) {
+        const min = footprint.minHeight ?? footprint.height;
+        const max =
+          definition.heightBehaviour === "absorber"
+            ? Number.POSITIVE_INFINITY
+            : (footprint.maxHeight ?? footprint.height);
+        expect(item.height).toBeGreaterThanOrEqual(min);
+        expect(item.height).toBeLessThanOrEqual(max);
+      }
+    }
+  });
+
+  it("packs to a complete fill with no overflow and no overlap", () => {
+    const result = packMasonry(resolveComposition(DEFAULT_COMPOSITION), {
+      flowHeight: FRAME_HEIGHT_UNITS,
+      fillWidgetId: "photo-frame",
+    });
+    expect(result.overflowWidgetIds).toEqual([]);
+    expect(result.complete).toBe(true);
+    expect(result.maxShortfall).toBeLessThanOrEqual(FILL_TOLERANCE_UNITS);
+    const placedIds = result.placements
+      .filter((p) => !p.absorber)
+      .map((p) => p.widgetId)
+      .sort();
+    expect(placedIds).toEqual(
+      DEFAULT_COMPOSITION.map((item) => item.widgetId).sort(),
+    );
+    for (const placement of result.placements) {
+      expect(placement.top + placement.height).toBeLessThanOrEqual(
+        FRAME_HEIGHT_UNITS + FILL_TOLERANCE_UNITS,
+      );
+    }
+  });
+
+  it("keeps the fill complete under the alert band, trimming only the tail", () => {
+    const result = packMasonry(resolveComposition(DEFAULT_COMPOSITION), {
+      flowHeight: FRAME_HEIGHT_UNITS - ALERT_HEIGHT_UNITS,
+      fillWidgetId: "photo-frame",
+    });
+    // The alert band consumes two units; the composition's tail
+    // (the comic plate) is the designated casualty, as dynamic
+    // overflow was under the lattice.
+    expect(result.overflowWidgetIds).toEqual(["comic-art"]);
+    expect(result.maxShortfall).toBeLessThanOrEqual(FILL_TOLERANCE_UNITS);
+    for (const placement of result.placements) {
+      expect(placement.top + placement.height).toBeLessThanOrEqual(
+        FRAME_HEIGHT_UNITS - ALERT_HEIGHT_UNITS + FILL_TOLERANCE_UNITS,
+      );
     }
   });
 });

@@ -2,8 +2,8 @@ import React, { useEffect } from 'react';
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
 import { DashboardPage } from './DashboardPage';
 import { BUILTIN_PHOTOS } from '../../lib/photos/catalog';
-import { DEFAULT_LAYOUT } from '../../lib/widgets/config';
-import type { LayoutInput } from '../../lib/grid/types';
+import { DEFAULT_COMPOSITION } from '../../lib/widgets/config';
+import type { CompositionItem } from '../../lib/masonry/types';
 import type { Season, WeatherTheme } from '../../lib/theme/resolver';
 import type { UrgentAlert } from '../../lib/alerts/store';
 
@@ -25,7 +25,8 @@ interface DashboardScene {
   season?: Season;
   weather?: WeatherTheme;
   isNight?: boolean;
-  /** Drop the dynamic-zone widgets so photo backfill fills the zone. */
+  /** Drop the context and gallery widgets so the photo fill takes
+   * their space. */
   sparse?: boolean;
 }
 
@@ -80,10 +81,12 @@ const RestoreFetch: React.FC<{
   return <>{children}</>;
 };
 
-const SPARSE_LAYOUT: LayoutInput = {
-  ...DEFAULT_LAYOUT,
-  dynamicWidgets: [],
-};
+const SPARSE_COMPOSITION: CompositionItem[] = DEFAULT_COMPOSITION.filter(
+  (item) =>
+    item.widgetId !== 'notes-music' &&
+    item.widgetId !== 'art-carousel' &&
+    item.widgetId !== 'comic-art',
+);
 
 /**
  * Renders the page directly (rather than the story) so the scene's
@@ -99,7 +102,7 @@ const withDashboardScene: Decorator = (_Story, context) => {
       seasonOverride={scene.season ?? null}
       weatherOverride={scene.weather ?? null}
       isNight={scene.isNight}
-      layout={scene.sparse ? SPARSE_LAYOUT : undefined}
+      composition={scene.sparse ? SPARSE_COMPOSITION : undefined}
     />
   );
   if (!stub) return page;
@@ -186,6 +189,10 @@ const HEALTHY_RESPONSES: Record<string, unknown> = {
   },
   '/api/alerts': { status: 'success', data: { alerts: [] } },
   '/api/widgets/ephemeral': { status: 'success', data: { widgets: [] } },
+  '/api/widgets/composition': {
+    status: 'success',
+    data: { composition: null, source: 'default' },
+  },
   '/api/photos': {
     status: 'success',
     data: { photos: BUILTIN_PHOTOS, source: 'builtin' },
@@ -246,6 +253,40 @@ const WINTER_HOME = {
     presence: 'home',
     sunset: '16:35',
   },
+};
+
+const MIXED_DEGRADED_RESPONSES: Record<string, unknown> = {
+  ...HEALTHY_RESPONSES,
+  '/api/personal': {
+    status: 'success',
+    data: {
+      nowPlaying: {
+        title: 'La Vie En Rose',
+        artist: 'Louis Armstrong',
+        album: "Caresse d'Amour",
+        isPlaying: true,
+      },
+      weather: {
+        temp: null,
+        condition: 'Unavailable',
+        summary: '',
+        location: 'Airdrie',
+        sensorEntity: 'weather.airdrie_forecast',
+        presence: 'home',
+      },
+      reminders: [
+        { id: '1', text: 'Sunset walk at Botanical Garden', time: '6:30 PM', completed: false },
+      ],
+      anniversary: {
+        title: 'Anniversary Countdown',
+        daysLeft: 42,
+        targetDate: 'October 14, 2025',
+        subtitle: 'Years of shared laughter & love',
+      },
+    },
+  },
+  '/api/home-assistant': { status: 'success', data: null },
+  '/api/finance': { status: 'success', data: null },
 };
 
 const now = Date.now();
@@ -331,6 +372,13 @@ export const SparseWithPhotoBackfill: Story = {
       isNight: false,
       sparse: true,
     },
+  },
+};
+
+export const MixedDegraded: Story = {
+  parameters: {
+    dashboardStub: { responses: MIXED_DEGRADED_RESPONSES },
+    dashboardScene: { season: 'autumn', weather: 'rain', isNight: false },
   },
 };
 

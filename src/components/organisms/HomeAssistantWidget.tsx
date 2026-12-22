@@ -40,6 +40,8 @@ export const HomeAssistantWidget: React.FC<{ size?: WidgetSize }> = ({
     };
   }, []);
 
+  const compact = size === "small" || size === "medium";
+
   const stats = data
     ? [
         {
@@ -74,6 +76,24 @@ export const HomeAssistantWidget: React.FC<{ size?: WidgetSize }> = ({
       icon={<CloverIcon className="w-4 h-4 text-pastel-frog" />}
     >
       {data ? (
+        compact ? (
+          <div className="flex flex-col justify-center gap-1 p-1 overflow-hidden">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-serif-display text-3xl font-semibold tabular-nums text-ink-primary">
+                {formatTemp(data.homeTemperature)}
+              </span>
+              <Badge
+                label={data.presence === "home" ? "Home" : "Away"}
+                variant={data.presence === "home" ? "success" : "neutral"}
+              />
+            </div>
+            <span className="truncate font-sans text-xs text-ink-muted">
+              {data.lights.on} of {data.lights.total} lights ·{" "}
+              {data.covers.open} of {data.covers.total} blinds
+              {data.sunset ? ` · Sunset ${data.sunset}` : ""}
+            </span>
+          </div>
+        ) : (
         <div className="flex flex-col justify-between h-full gap-2 p-1 overflow-hidden">
           <div className="flex items-start justify-between">
             <div>
@@ -111,6 +131,7 @@ export const HomeAssistantWidget: React.FC<{ size?: WidgetSize }> = ({
             ))}
           </div>
         </div>
+        )
       ) : null}
     </StandardWidget>
   );

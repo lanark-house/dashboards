@@ -13,41 +13,40 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Always use semantic / conventional commits when making commits in this repository. Follow the [Conventional Commits specification](https://www.conventionalcommits.org/):
 
 - `feat:` for new features (triggers minor version bump, e.g. v0.1.0 -> v0.2.0)
-- `fix:` for bug fixes (triggers patch version bump, e.g. v0.1.0 -> v0.1.1)
+- `fix:` for bug fixes (triggers patch version bump, e.g. v0.1.0 -> v0.2.0)
 - `perf:`, `refactor:`, `test:`, `tests:` (triggers patch version bump)
 - `docs:`, `chore:`, `style:`, `ci:`, `build:` for other changes
 - Include `BREAKING CHANGE:` in footer or commit body to indicate breaking changes (triggers major version bump)
 
-# Dashboard Grid & Widget Architecture Rules
+# Dashboard Masonry & Widget Architecture Rules
 
 This dashboard runs on a portrait 9:16 display (1080×1920) deployed to `lanark.house` via `/kustomize`.
 `bootc/` is a frozen display appliance—do not modify `bootc/` for UI or widget changes.
 
-## 1. Strict 6×12 Static Grid Contract
-- The viewport is a **6-column × 12-row** CSS Grid (`GRID_COLS = 6`, `GRID_ROWS = 12`).
-- **Never** use arbitrary pixel heights (`h-[135px]`), overflow scrollbars, or absolute positioning to bypass the grid.
-- Every widget MUST declare an integer `(colSpan, rowSpan)` footprint from the allowed sizes: `1×1`, `2×1`, `2×2`, `3×2`, `6×1`, `6×2`.
+## 1. The Frame and the Fill Invariant
 
-## 2. Zones & Placement Rules
-1. **Urgent Alert Zone (Top, `6×2`, conditional)**:
-   - Reserved exclusively for active urgent alerts from `/api/alerts`.
-   - When active, it occupies Rows 1–2 full width and shifts lower zones down by 2 rows (trimming bottom backfill/dynamic overflow—never overflowing Row 12).
-2. **Static Top Zone (Eye Level)**:
-   - Anchored coordinates `(col, row)` for high-utility persistent telemetry (Weather Froggy Hero, Clock, Home Telemetry, Finances, Life/Work Status).
-   - Static placements must never overlap or exceed grid bounds.
-3. **Dynamic Bottom Zone**:
-   - Auto-placed masonry-like stack for lower-priority persistent widgets (comics, art) and ephemeral one-off agent widgets.
-4. **Photo Frame Backfill (Always-Full Guarantee)**:
-   - Any unoccupied grid cells are automatically filled by `PhotoFrameWidget` via `src/lib/grid/backfill.ts`. Never leave intentional blank space.
+- The layout surface is a **6-column masonry flow, 12 frame units tall** (`FRAME_COLS = 6`, `FRAME_HEIGHT_UNITS = 12` in `src/lib/masonry/types.ts`). One unit is one twelfth of the frame height; heights are fractional where a widget's natural size needs it.
+- Widgets render at their **natural heights**, packed tight onto a skyline by `src/lib/masonry/pack.ts`. There is no row lattice and no hand-placed coordinates: the layout layer turns each placement into a percentage box inside `StandardFrame`. **Never** use arbitrary pixel heights (`h-[135px]`) or overflow scrollbars.
+- **Invariant: complete fill.** Every composition must pack so that every column reaches the flow bottom within `FILL_TOLERANCE_UNITS` (0.1 units). Photo plates are the designated height absorber: the packer generates `photo-frame` fill tiles for any slack, and a composition may also place `photo-frame` explicitly, where it stretches from its resting position to the flow bottom. Never leave intentional blank space, and never render a widget overflowing the frame — the packer trims what cannot fit and reports it as overflow.
 
-## 3. Building Widgets (Persistent vs. One-Off)
-- **One-Off / Ephemeral Widgets (Preferred for temporary agent tasks)**:
-  - Push directly to `POST /api/widgets/ephemeral` with a `size`, `kind` (`metric` | `list` | `markdown` | `image`), `payload`, and `expiresAt`. No code deploy required.
-- **Persistent Widgets (Codebase)**:
-  1. Build the component inside `src/components/organisms/` wrapped in `<StandardWidget>`.
-  2. Register it in `src/lib/widgets/registry.ts` with its `allowedSizes`, `zone`, and `refreshIntervalMs`.
-  3. Add its placement to `src/lib/widgets/config.ts` and verify `pnpm test` (grid collision/bounds tests) passes.
+## 2. Arrangement and Protected Designs
+
+1. **Urgent Alert Zone (conditional)**: when `/api/alerts` has active alerts, the top alert renders as a full-width band `ALERT_HEIGHT_UNITS` (2 units) tall above the flow, and the masonry flow packs into the remaining 10 units. The composition's tail is trimmed while an alert is active; nothing overflows the frame.
+2. **The default arrangement is data.** `DEFAULT_COMPOSITION` in `src/lib/widgets/config.ts` follows the reference rhythm — utility strip (clock pill + Life/Work Status), context pair (Shared Notes / Now Playing), hero art plate, compact strip (Weather / Home Telemetry / Finances), gallery plate (botanical art + comic) — as an ordered list of composition items, not as structure in code. Any composition that validates may replace it.
+3. **The clock pill is a protected design**: a small transparent tile with pastel styling and extra internal padding (`ClockDivider`). Do not flatten it into a plain card.
+4. **Exactly one weather data widget.** The `weather` widget is the dashboard's single weather display, compact strip included. The hero is a pure art plate (`HeroArtPlate`: seasonal Froggy artwork plus a caption bar, no weather data); the artwork follows the theme, which the page-level `ThemeProvider` derives from the live weather condition and the clock.
+
+## 3. Widgets, Footprints, and Composition
+
+- **The registry is the catalog** (`src/lib/widgets/registry.ts`). Each widget declares `footprints` — the column spans it may occupy, each with a height and an optional min/max range — and a `heightBehaviour`: `natural` widgets render at their declared height; `absorber` widgets stretch to absorb slack (today only `photo-frame`). Rendering reads the registry's `component` field; there is no per-widget switch in the page.
+- **A composition is data**: an ordered list of `{ widgetId, colSpan, height? }` items. `src/lib/composition/validate.ts` is the swap gate — a composition is accepted only when every widget is registered, every item selects a declared footprint at a permitted height, no widget is placed twice, and the packing proof shows a complete fill with no overflow.
+- **Ephemeral widgets join the composition.** A widget pushed to `POST /api/widgets/ephemeral` packs as a natural item at its declared size; one that finds the frame full **displaces the composition's tail** (the last persistent items yield, via `packWithDisplacement`) rather than being dropped. On expiry it leaves every read and the photo fill reclaims its space.
+- **Building a persistent widget**:
+  1. Build the component inside `src/components/organisms/` wrapped in `<StandardWidget>`; give short footprints a compact form (rendered when the layout layer assigns size `small`/`medium`).
+  2. Register it in `src/lib/widgets/registry.ts` with its `footprints`, `heightBehaviour`, and `refreshIntervalMs`.
+  3. Place it in `DEFAULT_COMPOSITION` (`src/lib/widgets/config.ts`) or leave placement to agents via the composition API, and verify `pnpm test` (packing, validation, and default-composition tests) passes.
   4. Add a Storybook story (`.stories.tsx`).
+- **One-off widgets stay code-free**: push to `POST /api/widgets/ephemeral` with a `size`, `kind` (`metric` | `list` | `markdown` | `image`), `payload`, and `expiresAt`. No code deploy required.
 
 ## 4. Theme & Visual Guardrails
 - **No hardcoded hex colors**: Use semantic CSS tokens (`--surface-canvas`, `--surface-card`, `--ink-primary`, `--ink-muted`, `--pastel-frog`, `--pastel-sun`, `--pastel-sky`, `--pastel-lavender`, `--pastel-peach`, `--pastel-rose`).
@@ -57,11 +56,39 @@ This dashboard runs on a portrait 9:16 display (1080×1920) deployed to `lanark.
 
 ## 5. Agent API Contracts
 
-Agents push data to the dashboard over two JSON APIs. Both answer `{ "status": "success", "data": ... }` on success and `{ "status": "error", "error": ... }` with a 400 on an invalid body. Pushed state is held by the standalone server (in memory, with optional JSON file persistence via `ALERTS_STORE_PATH` / `EPHEMERAL_STORE_PATH`) and is lost on a restart unless persistence is configured.
+Agents drive the dashboard over JSON APIs. They answer `{ "status": "success", "data": ... }` on success and `{ "status": "error", "error": ... }` with a 400 on an invalid body. Pushed state is held by the standalone server (in memory, with optional JSON file persistence via `ALERTS_STORE_PATH` / `EPHEMERAL_STORE_PATH` / `COMPOSITION_STORE_PATH`) and is lost on a restart unless persistence is configured.
+
+### Composition — `/api/widgets/composition`
+
+The composition is the ordered widget set the page renders. `GET` returns `{ composition, effective, source }`: the stored override (or `null`), the composition actually in effect, and whether it came from the store or the default. `POST` replaces the override after validation; `DELETE` clears it, restoring the default composition.
+
+```bash
+curl -X POST "$DASHBOARD_URL/api/widgets/composition" \
+  -H 'Content-Type: application/json' \
+  -d '{ "items": [
+    { "widgetId": "clock", "colSpan": 2 },
+    { "widgetId": "life-work-status", "colSpan": 4 },
+    { "widgetId": "hero-art", "colSpan": 6 },
+    { "widgetId": "weather", "colSpan": 6 }
+  ] }'
+```
+
+| Field | Contract |
+|---|---|
+| `items` | Array of `{ widgetId, colSpan, height? }`, in packing order. |
+| `widgetId` | Must exist in the widget catalog; each widget at most once. The `ephemeral-agent` template cannot be placed. |
+| `colSpan` | Must be a column span the widget declares a footprint for (see the catalog). |
+| `height` | Optional; must lie inside the footprint's permitted range. Absorber widgets (`photo-frame`) accept any height at or above their minimum and stretch to fill. |
+
+A rejected composition answers 400 with an `errors` array naming every problem, including a failed packing proof (a widget that does not fit, or a fill that cannot complete). Nothing is stored on rejection. A stored composition that later stops validating (a registry change) falls back to the default composition at render time.
+
+### Widget catalog — `/api/widgets/catalog`
+
+`GET` lists every registered widget with its `footprints`, `heightBehaviour`, `persistence`, `refreshIntervalMs`, and `fallback` — the menu a composition is built from.
 
 ### Ephemeral widgets — `/api/widgets/ephemeral`
 
-`POST` stores a one-off widget in the Dynamic Bottom Zone until it expires; re-posting the same `id` replaces it. `GET` lists the active (unexpired) widgets. `DELETE ?id=<id>` removes one widget; `DELETE` with no `id` removes all of them.
+`POST` stores a one-off widget until it expires; it joins the page composition, displacing the composition's tail when the frame is full. Re-posting the same `id` replaces it. `GET` lists the active (unexpired) widgets. `DELETE ?id=<id>` removes one widget; `DELETE` with no `id` removes all of them.
 
 ```bash
 curl -X POST "$DASHBOARD_URL/api/widgets/ephemeral" \
@@ -84,7 +111,7 @@ curl -X POST "$DASHBOARD_URL/api/widgets/ephemeral" \
 | `size` | One of `2x1`, `2x2`, `3x2`, `6x2`. |
 | `kind` | One of `metric`, `list`, `markdown`, `image`. |
 | `accent` | Optional; one of `frog`, `sun`, `sky`, `lavender`, `peach`. Defaults to `frog`. |
-| `expiresAt` | ISO 8601 date string, in the future. Expired widgets drop out of `GET` and off the grid automatically. |
+| `expiresAt` | ISO 8601 date string, in the future. Expired widgets drop out of `GET` and off the page automatically. |
 
 `payload` per `kind`:
 
