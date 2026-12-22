@@ -42,6 +42,9 @@ export function formatClock(date: Date): { time: string; date: string } {
 }
 
 const dayOfMonthFormat = new Intl.DateTimeFormat("en-US", {
+const eventDayFormat = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  month: "short",
   day: "numeric",
   timeZone: GRID_TIME_ZONE,
 });
@@ -51,6 +54,17 @@ export function formatDayOfMonth(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   return dayOfMonthFormat.format(date);
+/** "TUE, DEC 22 · 1:00 PM" for a community event's start, or null
+ * when unparseable. Same casing as the header clock and date. */
+export function formatEventWhen(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  const parts = eventDayFormat.formatToParts(date);
+  const part = (type: string) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  const day = `${part("weekday")}, ${part("month")} ${part("day")}`.toUpperCase();
+  return `${day} · ${timeFormat.format(date)}`;
 }
 
 /** Short weekday ("Tue") for a forecast step's ISO datetime. */

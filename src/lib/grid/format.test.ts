@@ -5,6 +5,7 @@ import {
   formatClock,
   formatDayOfMonth,
   formatDayShort,
+  formatEventWhen,
   formatTimePM,
   motionPill,
   relativeAge,
@@ -109,5 +110,19 @@ describe("motionPill", () => {
         NIGHT,
       ),
     ).toEqual({ text: "Garage Quiet", tone: "muted" });
+  });
+});
+
+describe("formatEventWhen", () => {
+  it("renders the event pill casing: uppercase day, PM time", () => {
+    // 19:00 UTC is 1:00 PM in Edmonton on Dec 22.
+    expect(formatEventWhen("2026-12-22T19:00:00.000Z")).toBe(
+      "TUE, DEC 22 · 1:00 PM",
+    );
+  });
+
+  it("returns null for missing or unparseable values", () => {
+    expect(formatEventWhen(null)).toBeNull();
+    expect(formatEventWhen("not a date")).toBeNull();
   });
 });
