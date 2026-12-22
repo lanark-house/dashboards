@@ -6,7 +6,7 @@ import { ComicArtCarouselWidget } from "../../components/organisms/ComicArtCarou
 import { FinanceWidget } from "../../components/organisms/FinanceWidget";
 import { HomeAssistantWidget } from "../../components/organisms/HomeAssistantWidget";
 import { SecondaryInfoWidget } from "../../components/organisms/SecondaryInfoWidget";
-import { WeatherFrogHeader } from "../../components/organisms/WeatherFrogHeader";
+import { HomeFroggyHero } from "../../components/organisms/HomeFroggyHero";
 import { WorkPerformanceWidget } from "../../components/organisms/WorkPerformanceWidget";
 import type { DashboardZone, GridSize } from "../grid/types";
 
@@ -41,7 +41,7 @@ const define = (definition: WidgetDefinition): WidgetDefinition => definition;
 export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
   "weather-hero": define({
     widgetId: "weather-hero",
-    component: WeatherFrogHeader,
+    component: HomeFroggyHero,
     allowedSizes: [{ colSpan: 6, rowSpan: 2 }],
     zone: "static",
     persistence: "persistent",
