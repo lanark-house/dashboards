@@ -8,6 +8,7 @@ import { validateIframeProps } from "./iframe";
 import { EphemeralAgentWidget } from "../../components/organisms/EphemeralAgentWidget";
 import { FinanceWidget } from "../../components/organisms/FinanceWidget";
 import { HeroArtPlate } from "../../components/organisms/HeroArtPlate";
+import { HackerNewsWidget } from "../../components/organisms/HackerNewsWidget";
 import { HomeAssistantWidget } from "../../components/organisms/HomeAssistantWidget";
 import { AirQualityWidget } from "../../components/organisms/AirQualityWidget";
 import { OfficeTempWidget } from "../../components/organisms/OfficeTempWidget";
@@ -201,6 +202,19 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
     footprints: [
       { colSpan: 2, height: 2, minHeight: 1.1, maxHeight: 2 },
       { colSpan: 3, height: 2 },
+    ],
+    heightBehaviour: "natural",
+    persistence: "persistent",
+    refreshIntervalMs: 300_000,
+    fallback: "degraded-placeholder",
+  }),
+  "hacker-news": define({
+    widgetId: "hacker-news",
+    component: HackerNewsWidget,
+    footprints: [
+      { colSpan: 2, height: 2 },
+      { colSpan: 3, height: 2 },
+      { colSpan: 6, height: 2 },
     ],
     heightBehaviour: "natural",
     persistence: "persistent",
