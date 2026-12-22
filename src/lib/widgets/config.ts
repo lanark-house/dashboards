@@ -21,5 +21,10 @@ export const DEFAULT_COMPOSITION: CompositionItem[] = [
   { widgetId: "home-telemetry", colSpan: 2 },
   { widgetId: "finances", colSpan: 2 },
   { widgetId: "art-carousel", colSpan: 6 },
-  { widgetId: "comic-art", colSpan: 3, height: 2.1 },
+  {
+    widgetId: "iframe",
+    colSpan: 3,
+    height: 2.1,
+    props: { src: "https://m.xkcd.com/", title: "xkcd" },
+  },
 ];

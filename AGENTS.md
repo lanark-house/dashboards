@@ -32,14 +32,15 @@ This dashboard runs on a portrait 9:16 display (1080×1920) deployed to `lanark.
 ## 2. Arrangement and Protected Designs
 
 1. **Urgent Alert Zone (conditional)**: when `/api/alerts` has active alerts, the top alert renders as a full-width band `ALERT_HEIGHT_UNITS` (2 units) tall above the flow, and the masonry flow packs into the remaining 10 units. The composition's tail is trimmed while an alert is active; nothing overflows the frame.
-2. **The default arrangement is data.** `DEFAULT_COMPOSITION` in `src/lib/widgets/config.ts` follows the reference rhythm — utility strip (clock pill + Life/Work Status), context pair (Shared Notes / Now Playing), hero art plate, compact strip (Weather / Home Telemetry / Finances), gallery plate (botanical art + comic) — as an ordered list of composition items, not as structure in code. Any composition that validates may replace it.
+2. **The default arrangement is data.** `DEFAULT_COMPOSITION` in `src/lib/widgets/config.ts` follows the reference rhythm — utility strip (clock pill + Life/Work Status), context pair (Shared Notes / Now Playing), hero art plate, compact strip (Weather / Home Telemetry / Finances), gallery plate (botanical art + an iframe plate pointed at xkcd) — as an ordered list of composition items, not as structure in code. Any composition that validates may replace it.
 3. **The clock pill is a protected design**: a small transparent tile with pastel styling and extra internal padding (`ClockDivider`). Do not flatten it into a plain card.
 4. **Exactly one weather data widget.** The `weather` widget is the dashboard's single weather display, compact strip included. The hero is a pure art plate (`HeroArtPlate`: seasonal Froggy artwork plus a caption bar, no weather data); the artwork follows the theme, which the page-level `ThemeProvider` derives from the live weather condition and the clock.
 
 ## 3. Widgets, Footprints, and Composition
 
 - **The registry is the catalog** (`src/lib/widgets/registry.ts`). Each widget declares `footprints` — the column spans it may occupy, each with a height and an optional min/max range — and a `heightBehaviour`: `natural` widgets render at their declared height; `absorber` widgets stretch to absorb slack (today only `photo-frame`). Rendering reads the registry's `component` field; there is no per-widget switch in the page.
-- **A composition is data**: an ordered list of `{ widgetId, colSpan, height? }` items. `src/lib/composition/validate.ts` is the swap gate — a composition is accepted only when every widget is registered, every item selects a declared footprint at a permitted height, no widget is placed twice, and the packing proof shows a complete fill with no overflow.
+- **A composition is data**: an ordered list of `{ widgetId, colSpan, height?, props? }` items. `src/lib/composition/validate.ts` is the swap gate — a composition is accepted only when every widget is registered, every item selects a declared footprint at a permitted height, no widget is placed twice, and the packing proof shows a complete fill with no overflow.
+- **Item props are widget configuration.** An item may carry a `props` object: the widget's registry entry validates it at the swap gate (its `validateProps`), and the render layer passes it to the component. The `iframe` widget is the consumer today — its props are `{ src, title }`, an https URL and the frame's accessible name, so an agent can embed any https page without a code change. A frame that fails to load rests on the degraded placard.
 - **Ephemeral widgets join the composition.** A widget pushed to `POST /api/widgets/ephemeral` packs as a natural item at its declared size; one that finds the frame full **displaces the composition's tail** (the last persistent items yield, via `packWithDisplacement`) rather than being dropped. On expiry it leaves every read and the photo fill reclaims its space.
 - **Building a persistent widget**:
   1. Build the component inside `src/components/organisms/` wrapped in `<StandardWidget>`; give short footprints a compact form (rendered when the layout layer assigns size `small`/`medium`).
@@ -82,10 +83,11 @@ curl -X POST "$DASHBOARD_URL/api/widgets/composition" \
 
 | Field | Contract |
 |---|---|
-| `items` | Array of `{ widgetId, colSpan, height? }`, in packing order. |
+| `items` | Array of `{ widgetId, colSpan, height?, props? }`, in packing order. |
 | `widgetId` | Must exist in the widget catalog; each widget at most once. The `ephemeral-agent` template cannot be placed. |
 | `colSpan` | Must be a column span the widget declares a footprint for (see the catalog). |
 | `height` | Optional; must lie inside the footprint's permitted range. Absorber widgets (`photo-frame`) accept any height at or above their minimum and stretch to fill. |
+| `props` | Optional per-item configuration object, validated against the widget's props contract when it declares one. The `iframe` widget requires `{ src, title }`: `src` an https URL, `title` a non-empty string. Widgets without a contract ignore `props`. |
 
 A rejected composition answers 400 with an `errors` array naming every problem, including a failed packing proof (a widget that does not fit, or a fill that cannot complete). Nothing is stored on rejection. A stored composition that later stops validating (a registry change) falls back to the default composition at render time.
 

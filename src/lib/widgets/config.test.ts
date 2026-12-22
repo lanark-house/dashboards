@@ -65,9 +65,9 @@ describe("DEFAULT_COMPOSITION against the widget registry", () => {
       fillWidgetId: "photo-frame",
     });
     // The alert band consumes two units; the composition's tail
-    // (the comic plate) is the designated casualty, as dynamic
+    // (the iframe plate) is the designated casualty, as dynamic
     // overflow was under the lattice.
-    expect(result.overflowWidgetIds).toEqual(["comic-art"]);
+    expect(result.overflowWidgetIds).toEqual(["iframe"]);
     expect(result.maxShortfall).toBeLessThanOrEqual(FILL_TOLERANCE_UNITS);
     for (const placement of result.placements) {
       expect(placement.top + placement.height).toBeLessThanOrEqual(
