@@ -6,6 +6,7 @@ import { StandardFrame } from "../templates/StandardFrame";
 import type { WidgetSize } from "../templates/StandardWidget";
 import { ArtCarouselWidget } from "../organisms/ArtCarouselWidget";
 import { ComicArtCarouselWidget } from "../organisms/ComicArtCarouselWidget";
+import { EphemeralAgentWidget } from "../organisms/EphemeralAgentWidget";
 import { FinanceWidget } from "../organisms/FinanceWidget";
 import { HomeAssistantWidget } from "../organisms/HomeAssistantWidget";
 import { PhotoFrameWidget } from "../organisms/PhotoFrameWidget";
@@ -19,6 +20,12 @@ import type { GridRect } from "../../lib/grid/types";
 import type { UrgentAlert } from "../../lib/alerts/store";
 import type { PhotoEntry } from "../../lib/photos/catalog";
 import { DEFAULT_LAYOUT } from "../../lib/widgets/config";
+import { getWidgetDefinition } from "../../lib/widgets/registry";
+import {
+  ephemeralPlacementId,
+  toDynamicSpec,
+  type EphemeralWidget,
+} from "../../lib/ephemeral/widget";
 import { ThemeProvider } from "../providers/ThemeProvider";
 
 interface PersonalData {
@@ -31,6 +38,9 @@ interface PersonalData {
 }
 
 const ALERT_POLL_MS = 15_000;
+
+const EPHEMERAL_POLL_MS =
+  getWidgetDefinition("ephemeral-agent").refreshIntervalMs ?? 30_000;
 
 function rectStyle(rect: GridRect): React.CSSProperties {
   return {
@@ -51,6 +61,9 @@ function sizeForRect(rect: GridRect): WidgetSize {
 export const DashboardPage: React.FC = () => {
   const [personalData, setPersonalData] = useState<PersonalData | null>(null);
   const [alerts, setAlerts] = useState<UrgentAlert[]>([]);
+  const [ephemeralWidgets, setEphemeralWidgets] = useState<EphemeralWidget[]>(
+    [],
+  );
   const [photos, setPhotos] = useState<PhotoEntry[]>([]);
 
   useEffect(() => {
@@ -86,10 +99,41 @@ export const DashboardPage: React.FC = () => {
     };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const res = await fetch("/api/widgets/ephemeral");
+        const json = await res.json();
+        if (!cancelled) setEphemeralWidgets(json.data?.widgets ?? []);
+      } catch {
+        // Keep the last known widgets; the next poll retries.
+      }
+    };
+    poll();
+    const timer = setInterval(poll, EPHEMERAL_POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, []);
+
   const hasUrgentAlert = alerts.length > 0;
+  // Active ephemeral widgets join the dynamic zone as solver specs,
+  // ahead of the photo-frame backfill: the solver places them in the
+  // remaining rows and the backfill re-packs around them, reclaiming
+  // their cells once they expire and drop out of the poll.
   const layout = useMemo(
-    () => solveLayout({ ...DEFAULT_LAYOUT, hasUrgentAlert }),
-    [hasUrgentAlert],
+    () =>
+      solveLayout({
+        ...DEFAULT_LAYOUT,
+        hasUrgentAlert,
+        dynamicWidgets: [
+          ...DEFAULT_LAYOUT.dynamicWidgets,
+          ...ephemeralWidgets.map(toDynamicSpec),
+        ],
+      }),
+    [hasUrgentAlert, ephemeralWidgets],
   );
   const backfillTiles = useMemo(
     () => packBackfill(layout.emptyRects),
@@ -97,6 +141,17 @@ export const DashboardPage: React.FC = () => {
   );
 
   const renderWidget = (widgetId: string, rect: GridRect) => {
+    const ephemeral = ephemeralWidgets.find(
+      (widget) => ephemeralPlacementId(widget.id) === widgetId,
+    );
+    if (ephemeral) {
+      return (
+        <EphemeralAgentWidget
+          widget={ephemeral}
+          size={sizeForRect(rect)}
+        />
+      );
+    }
     switch (widgetId) {
       case "weather-hero":
         return (
