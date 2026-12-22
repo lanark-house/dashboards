@@ -63,6 +63,9 @@ export const StandardWidget: React.FC<StandardWidgetProps> = ({
     <div
       style={{
         ...placementStyle,
+        width: "100%",
+        height: "100%",
+        boxSizing: "border-box",
         backgroundColor: "color-mix(in srgb, var(--surface-card) 65%, transparent)",
         border: "1px solid var(--surface-border)",
         borderRadius: "1rem",
@@ -101,6 +104,7 @@ export const StandardWidget: React.FC<StandardWidgetProps> = ({
       <div
         style={{
           flex: 1,
+          minHeight: 0,
           display: "flex",
           flexDirection: "column",
           justifyContent: "center",

@@ -54,14 +54,14 @@ export const WorkPerformanceWidget: React.FC<{ size?: WidgetSize }> = ({
       icon={<CloverIcon className="w-4 h-4 text-pastel-frog" />}
     >
       {data && (
-        <div className="flex items-center justify-between h-full px-2 gap-4">
-          <div>
-            <span className="font-sans text-xs uppercase text-ink-muted font-semibold">Open Pull Requests</span>
-            <div className="font-serif-display text-2xl font-semibold tabular-nums text-ink-primary">{data.openPRs} Active</div>
-            <span className="font-sans text-xs tabular-nums text-pastel-frog-deep font-medium">CI Build {data.ciSuccessRate}%</span>
+        <div className="flex items-center justify-between h-full min-h-0 px-2 gap-4">
+          <div className="min-w-0">
+            <span className="block truncate font-sans text-xs uppercase text-ink-muted font-semibold">Open Pull Requests</span>
+            <div className="truncate font-serif-display text-2xl font-semibold tabular-nums text-ink-primary">{data.openPRs} Active</div>
+            <span className="block truncate font-sans text-xs tabular-nums text-pastel-frog-deep font-medium">CI Build {data.ciSuccessRate}%</span>
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-6 shrink-0">
             <div className="text-right">
               <Badge label="CI PASSING" variant="success" />
               <div className="font-sans text-xs text-ink-muted mt-1">{data.commitsToday} commits pushed</div>
