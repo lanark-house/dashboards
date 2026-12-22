@@ -17,6 +17,7 @@ import { Agent, fetch as undiciFetch } from "undici";
 
 import { FRIGATE_TILES, MOTION_SENSORS } from "./grid/config";
 import { formatDayShort, formatTimePM } from "./grid/format";
+import { parseAqhi, type AqhiData } from "./air-quality";
 
 let tlsAgent: { servername: string; agent: Agent } | undefined;
 
@@ -202,6 +203,24 @@ export async function getHomeData(): Promise<HomeData | null> {
           }).format(new Date(nextSetting))
         : null,
   };
+}
+
+/**
+ * Canada's AQHI for Airdrie, from the Home Assistant sensor fed by
+ * Environment Canada. Returns null when Home Assistant does not
+ * answer or carries no AQHI sensor, so callers degrade rather than
+ * invent a value.
+ */
+export async function getAqhiData(): Promise<AqhiData | null> {
+  const states = await fetchStates();
+  if (!states) return null;
+  const entity = states.find(
+    (candidate) =>
+      candidate.entity_id.startsWith("sensor.") &&
+      candidate.attributes.device_class === "aqi" &&
+      candidate.entity_id.includes("aqhi"),
+  );
+  return parseAqhi(entity);
 }
 
 // ——— Information grid data ———

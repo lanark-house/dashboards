@@ -41,6 +41,7 @@ export type DashboardIconName =
   | "server"
   | "sparkle"
   | "comic"
+  | "air"
   | "art";
 
 const STROKE_GLYPHS: Record<
@@ -85,6 +86,13 @@ const STROKE_GLYPHS: Record<
     <>
       <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v8a1.5 1.5 0 0 1-1.5 1.5H12l-4.6 3.8v-3.8H5.5A1.5 1.5 0 0 1 4 13.5Z" />
       <path d="M8 9.5h8M8 12h5" />
+    </>
+  ),
+  air: (
+    <>
+      <path d="M3 8h9.5a2.5 2.5 0 1 0-2.4-3.2" />
+      <path d="M2 12.5h13.5a2.5 2.5 0 1 1-2.4 3.2" />
+      <path d="M3 17h6" />
     </>
   ),
   art: (
