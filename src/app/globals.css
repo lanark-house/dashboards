@@ -21,11 +21,94 @@
   --color-terracotta: #C86D51;
   --color-sage: #7A8B7B;
   --color-charcoal: #2C3531;
+
+  --surface-canvas: #F5F2EB;
+  --surface-card: #FFFFFF;
+  --surface-border: rgba(44, 53, 49, 0.15);
+  --ink-primary: #2C3531;
+  --ink-muted: #55605A;
+  --pastel-frog: #A8C3A0;
+  --pastel-sun: #F2D492;
+  --pastel-sky: #A9C7DE;
+  --pastel-lavender: #C5B8E3;
+  --pastel-peach: #F4C6A5;
+  --pastel-rose: #EFB7C4;
+}
+
+:root[data-season="spring"] {
+  --surface-canvas: #F2F5E8;
+  --surface-card: #FCFDF7;
+  --surface-border: rgba(92, 111, 93, 0.22);
+  --pastel-frog: #9CC184;
+  --pastel-rose: #F0B9C9;
+}
+
+:root[data-season="summer"] {
+  --surface-canvas: #F7F3E3;
+  --surface-card: #FFFEF8;
+  --surface-border: rgba(168, 80, 56, 0.20);
+  --pastel-sun: #F0C75E;
+  --pastel-sky: #93BFE0;
+}
+
+:root[data-season="autumn"] {
+  --surface-canvas: #F6EFE3;
+  --surface-card: #FDF9F1;
+  --surface-border: rgba(168, 80, 56, 0.26);
+  --pastel-peach: #EDA26F;
+  --pastel-frog: #B3B184;
+}
+
+:root[data-season="winter"] {
+  --surface-canvas: #EEF1F2;
+  --surface-card: #FAFCFC;
+  --surface-border: rgba(62, 84, 96, 0.22);
+  --pastel-sky: #B9CFE2;
+  --pastel-lavender: #B7AAD9;
+}
+
+:root[data-weather="partly-cloudy"] {
+  --surface-canvas: #F3F2E9;
+}
+
+:root[data-weather="overcast"] {
+  --surface-canvas: #EBECE7;
+  --surface-card: #F7F7F3;
+  --ink-muted: #4E5851;
+}
+
+:root[data-weather="rain"] {
+  --surface-canvas: #E7EDEF;
+  --surface-card: #F4F8F9;
+  --surface-border: rgba(62, 84, 96, 0.28);
+  --ink-muted: #47565C;
+}
+
+:root[data-weather="snow"] {
+  --surface-canvas: #F4F7F7;
+  --surface-card: #FFFFFF;
+  --ink-muted: #4E5A60;
+}
+
+:root[data-weather="storm"],
+:root[data-weather="night"],
+:root[data-dark="true"] {
+  --surface-canvas: #1E2624;
+  --surface-card: #2A3531;
+  --surface-border: rgba(245, 242, 235, 0.20);
+  --ink-primary: #F5F2EB;
+  --ink-muted: #C3CBC6;
+  --pastel-frog: #7FA374;
+  --pastel-sun: #C9A44E;
+  --pastel-sky: #6E93B3;
+  --pastel-lavender: #9383BC;
+  --pastel-peach: #C98F66;
+  --pastel-rose: #C48397;
 }
 
 body {
-  background-color: #F5F2EB;
-  color: #2C3531;
+  background-color: var(--surface-canvas);
+  color: var(--ink-primary);
   margin: 0;
   padding: 0;
   font-family: var(--font-sans), sans-serif;
@@ -33,7 +116,8 @@ body {
 
 /* Subtle organic linen/watercolor texture background */
 .artistic-background {
-  background-color: #F5F2EB;
+  background-color: var(--surface-canvas);
+  animation: ambient-drift 60s ease-in-out infinite alternate;
   background-image:
     radial-gradient(at 10% 20%, rgba(200, 109, 81, 0.08) 0px, transparent 50%),
     radial-gradient(at 90% 10%, rgba(122, 139, 123, 0.12) 0px, transparent 50%),
@@ -57,4 +141,24 @@ body {
 
 .font-serif-body {
   font-family: var(--font-serif), serif;
+}
+
+@keyframes ambient-drift {
+  from {
+    background-position: 0% 0%, 100% 0%, 50% 50%, 100% 100%, 0% 100%, 0 0;
+  }
+  to {
+    background-position: 4% 3%, 96% 4%, 50% 50%, 97% 96%, 3% 97%, 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
