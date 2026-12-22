@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { getAirQuality } from "@/lib/air-quality";
+import { getAqhiData } from "@/lib/home-assistant";
 
 export async function GET() {
-  const data = await getAirQuality();
-  if (!data) {
+  const [us, aqhi] = await Promise.all([getAirQuality(), getAqhiData()]);
+  if (!us && !aqhi) {
     return NextResponse.json({
       status: "unavailable",
       timestamp: new Date().toISOString(),
@@ -13,6 +14,6 @@ export async function GET() {
   return NextResponse.json({
     status: "success",
     timestamp: new Date().toISOString(),
-    data,
+    data: { us, aqhi },
   });
 }

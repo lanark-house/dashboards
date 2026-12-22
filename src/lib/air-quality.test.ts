@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aqiCategory, parseAirQuality } from "./air-quality";
+import { aqhiRisk, aqiCategory, parseAirQuality, parseAqhi } from "./air-quality";
 
 describe("aqiCategory", () => {
   it("maps US AQI bands", () => {
@@ -33,5 +33,47 @@ describe("parseAirQuality", () => {
     expect(parseAirQuality(null)).toBeNull();
     expect(parseAirQuality({})).toBeNull();
     expect(parseAirQuality({ hourly: { time: [], us_aqi: [] } })).toBeNull();
+  });
+});
+
+describe("aqhiRisk", () => {
+  it("maps AQHI health-risk bands", () => {
+    expect(aqhiRisk(1)).toBe("Low risk");
+    expect(aqhiRisk(3)).toBe("Low risk");
+    expect(aqhiRisk(4)).toBe("Moderate risk");
+    expect(aqhiRisk(6)).toBe("Moderate risk");
+    expect(aqhiRisk(7)).toBe("High risk");
+    expect(aqhiRisk(9)).toBe("High risk");
+    expect(aqhiRisk(10)).toBe("Very high risk");
+    expect(aqhiRisk(10.4)).toBe("Very high risk");
+    expect(aqhiRisk(null)).toBe("Unavailable");
+    expect(aqhiRisk(0)).toBe("Unavailable");
+  });
+});
+
+describe("parseAqhi", () => {
+  it("parses the Airdrie AQHI sensor state", () => {
+    const data = parseAqhi({
+      state: "2.2",
+      attributes: { location: "Airdrie", device_class: "aqi" },
+      last_changed: "2026-12-22T17:35:29.952662+00:00",
+    });
+    expect(data?.value).toBe(2.2);
+    expect(data?.risk).toBe("Low risk");
+    expect(data?.location).toBe("Airdrie");
+    expect(data?.observedAt).toBe("2026-12-22T17:35:29.952662+00:00");
+  });
+  it("falls back to Airdrie when no location attribute is present", () => {
+    const data = parseAqhi({ state: "5", attributes: {} });
+    expect(data?.location).toBe("Airdrie");
+    expect(data?.risk).toBe("Moderate risk");
+    expect(data?.observedAt).toBeNull();
+  });
+  it("returns null for missing or unusable entities", () => {
+    expect(parseAqhi(undefined)).toBeNull();
+    expect(parseAqhi(null)).toBeNull();
+    expect(parseAqhi({ state: "unavailable" })).toBeNull();
+    expect(parseAqhi({ state: "unknown" })).toBeNull();
+    expect(parseAqhi({ state: "0" })).toBeNull();
   });
 });

@@ -67,6 +67,64 @@ export function parseAirQuality(
   };
 }
 
+// Canada's Air Quality Health Index (AQHI), read from Home
+// Assistant's Airdrie AQHI sensor (data provided by Environment
+// Canada). The AQHI runs 1–10+ on health-risk bands, a different
+// scale from the US AQI's 0–500 concentration bands; the widget
+// shows both so the two can be compared at a glance.
+
+export interface AqhiData {
+  value: number;
+  risk: string;
+  location: string;
+  observedAt: string | null;
+}
+
+export type AqhiRisk =
+  | "Low risk"
+  | "Moderate risk"
+  | "High risk"
+  | "Very high risk"
+  | "Unavailable";
+
+export function aqhiRisk(value: number | null): AqhiRisk {
+  if (value === null || !Number.isFinite(value) || value <= 0) {
+    return "Unavailable";
+  }
+  if (value <= 3) return "Low risk";
+  if (value <= 6) return "Moderate risk";
+  if (value <= 9) return "High risk";
+  return "Very high risk";
+}
+
+export interface AqhiEntityLike {
+  state: string;
+  attributes?: Record<string, unknown>;
+  last_changed?: string;
+}
+
+/** Parse one Home Assistant AQHI sensor state. Returns null when
+ * the entity is missing or its state is not a usable number
+ * (unavailable, unknown, non-numeric). */
+export function parseAqhi(
+  entity: AqhiEntityLike | null | undefined,
+): AqhiData | null {
+  if (!entity) return null;
+  const value = Number.parseFloat(entity.state);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  const location =
+    typeof entity.attributes?.location === "string" &&
+    entity.attributes.location
+      ? entity.attributes.location
+      : "Airdrie";
+  return {
+    value,
+    risk: aqhiRisk(value),
+    location,
+    observedAt: entity.last_changed ?? null,
+  };
+}
+
 const AIR_QUALITY_URL =
   "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=51.2917&longitude=-114.0144&hourly=us_aqi,pm2_5,pm10&forecast_days=1&timezone=America%2FEdmonton";
 
