@@ -72,10 +72,11 @@ export const ArtCarouselWidget: React.FC = () => {
             key={current.entry.id}
             src={current.entry.src}
             alt={current.entry.title}
+            loading="lazy"
             onError={() =>
               setFailedIds((prev) => new Set(prev).add(current.entry.id))
             }
-            className="absolute inset-0 block h-full w-full object-cover"
+            className="art-plate-media absolute inset-0 block h-full w-full object-cover"
           />
         ) : (
           <ArtPlacard

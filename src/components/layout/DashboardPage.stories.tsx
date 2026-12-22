@@ -287,6 +287,7 @@ const MIXED_DEGRADED_RESPONSES: Record<string, unknown> = {
   },
   '/api/home-assistant': { status: 'success', data: null },
   '/api/finance': { status: 'success', data: null },
+  '/api/work-performance': { status: 'unavailable', data: null },
 };
 
 const now = Date.now();
@@ -379,6 +380,13 @@ export const MixedDegraded: Story = {
   parameters: {
     dashboardStub: { responses: MIXED_DEGRADED_RESPONSES },
     dashboardScene: { season: 'autumn', weather: 'rain', isNight: false },
+  },
+};
+
+export const WinterNightMixedDegraded: Story = {
+  parameters: {
+    dashboardStub: { responses: MIXED_DEGRADED_RESPONSES },
+    dashboardScene: { season: 'winter', weather: 'night', isNight: true },
   },
 };
 

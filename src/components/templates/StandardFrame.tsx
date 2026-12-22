@@ -23,7 +23,7 @@ export const StandardFrame: React.FC<StandardFrameProps> = ({
         height: "100%",
         boxSizing: "border-box",
         backgroundColor: "transparent",
-        padding: "10px",
+        padding: "4px",
         overflow: "hidden",
         position: "relative",
       }}

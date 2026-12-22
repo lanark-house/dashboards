@@ -34,24 +34,15 @@ export async function GET() {
     status: "success",
     timestamp: new Date().toISOString(),
     data: {
-      nowPlaying: {
-        title: "La Vie En Rose",
-        artist: "Louis Armstrong",
-        album: "Caresse d'Amour",
-        isPlaying: true,
-      },
+      // No media player or notes source is wired to this
+      // deployment, so these fields report null and the Notes &
+      // Music widget rests on its degraded placards rather than
+      // presenting invented content as live. The weather below is
+      // the route's real payload, from Home Assistant.
+      nowPlaying: null,
       weather,
-      reminders: [
-        { id: "1", text: "Sunset walk at Botanical Garden", time: "6:30 PM", completed: false },
-        { id: "2", text: "Pick up fresh dinner ingredients", time: "7:45 PM", completed: true },
-        { id: "3", text: "Anniversary weekend booking", time: "Tomorrow", completed: false },
-      ],
-      anniversary: {
-        title: "Anniversary Countdown",
-        daysLeft: 42,
-        targetDate: "October 14, 2025",
-        subtitle: "Years of shared laughter & love",
-      },
+      reminders: null,
+      anniversary: null,
     },
   });
 }

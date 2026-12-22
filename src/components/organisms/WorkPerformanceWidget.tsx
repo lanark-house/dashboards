@@ -51,7 +51,8 @@ export const WorkPerformanceWidget: React.FC<{ size?: WidgetSize }> = ({
       size={size}
       loading={loading}
       degraded={!loading && data === null}
-      icon={<DashboardIcon size="md" className="text-pastel-frog" />}
+      degradedStatus="DevOps feed paused"
+      icon={<DashboardIcon name="server" size="md" className="text-pastel-frog" />}
     >
       {data &&
         (size === "large" ? (
@@ -74,7 +75,7 @@ export const WorkPerformanceWidget: React.FC<{ size?: WidgetSize }> = ({
         <div className="flex items-center justify-between h-full min-h-0 px-2 gap-4">
           <div className="min-w-0">
             <span className="block truncate font-sans text-xs uppercase text-ink-muted font-semibold">Open Pull Requests</span>
-            <div className="truncate font-serif-display text-2xl font-semibold tabular-nums text-ink-primary">{data.openPRs} Active</div>
+            <div className="truncate font-serif-display text-2xl font-semibold leading-tight tabular-nums text-ink-primary">{data.openPRs} Active</div>
             <span className="block truncate font-sans text-xs tabular-nums text-pastel-frog-deep font-medium">CI Build {data.ciSuccessRate}%</span>
           </div>
 

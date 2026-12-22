@@ -11,19 +11,19 @@ interface PersonalData {
     artist: string;
     album: string;
     isPlaying: boolean;
-  };
+  } | null;
   reminders: Array<{
     id: string;
     text: string;
     time: string;
     completed: boolean;
-  }>;
+  }> | null;
   anniversary: {
     title: string;
     daysLeft: number;
     targetDate: string;
     subtitle: string;
-  };
+  } | null;
 }
 
 const NOTES_CARD_CLASS =
@@ -71,54 +71,73 @@ export const SecondaryInfoWidget: React.FC = () => {
     return <DegradedPlaceholder label="Notes & music resting" className="w-full h-full" />;
   }
 
+  const reminders = data.reminders;
+  const nowPlaying = data.nowPlaying;
+
   return (
     <div className="w-full h-full grid grid-cols-2 gap-3">
-      {/* Shared Reminders */}
-      <div className={NOTES_CARD_CLASS}>
-        <div className="flex items-center justify-between mb-1">
-          <span className={LABEL_CLASS}>
-            Shared Notes
-          </span>
-          <span className="text-[10px] bg-pastel-frog/20 text-pastel-frog-deep px-2 py-0.5 rounded-pill font-semibold">
-            {data.reminders.length} Active
-          </span>
+      {/* Shared Notes */}
+      {reminders ? (
+        <div className={NOTES_CARD_CLASS}>
+          <div className="flex items-center justify-between mb-1">
+            <span className={LABEL_CLASS}>
+              Shared Notes
+            </span>
+            <span className="text-[10px] bg-pastel-frog/20 text-pastel-frog-deep px-2 py-0.5 rounded-pill font-semibold">
+              {reminders.length} Active
+            </span>
+          </div>
+          <div className="space-y-1.5 overflow-hidden flex-1 min-h-0 justify-center flex flex-col">
+            {reminders.map((item) => (
+              <div key={item.id} className="flex items-center gap-2 text-xs">
+                <div className={`w-2 h-2 rounded-full ${item.completed ? "bg-pastel-frog-deep" : "bg-pastel-terracotta"}`} />
+                <span className={`truncate ${item.completed ? "line-through text-ink-muted" : "text-ink-primary font-medium"}`}>
+                  {item.text}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="space-y-1.5 overflow-hidden flex-1 min-h-0 justify-center flex flex-col">
-          {data.reminders.map((item) => (
-            <div key={item.id} className="flex items-center gap-2 text-xs">
-              <div className={`w-2 h-2 rounded-full ${item.completed ? "bg-pastel-frog-deep" : "bg-pastel-terracotta"}`} />
-              <span className={`truncate ${item.completed ? "line-through text-ink-muted" : "text-ink-primary font-medium"}`}>
-                {item.text}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
+      ) : (
+        <DegradedPlaceholder
+          title="Shared Notes"
+          status="Notes feed paused"
+          className="h-full min-h-0 min-w-0"
+        />
+      )}
 
-      {/* Now Playing Music */}
-      <div className={MEDIA_CARD_CLASS}>
-        <div className="flex items-center justify-between">
-          <span className={MEDIA_LABEL_CLASS}>
-            Now Playing
-          </span>
-          <div className="flex gap-1 items-end h-3">
-            <div className="w-0.5 h-3 bg-pastel-terracotta animate-pulse" />
-            <div className="w-0.5 h-2 bg-pastel-terracotta animate-bounce" />
-            <div className="w-0.5 h-3.5 bg-pastel-terracotta animate-pulse" />
+      {/* Now Playing */}
+      {nowPlaying ? (
+        <div className={MEDIA_CARD_CLASS}>
+          <div className="flex items-center justify-between">
+            <span className={MEDIA_LABEL_CLASS}>
+              Now Playing
+            </span>
+            <div className="flex gap-1 items-end h-3">
+              <div className="w-0.5 h-3 bg-pastel-terracotta animate-pulse" />
+              <div className="w-0.5 h-2 bg-pastel-terracotta animate-bounce" />
+              <div className="w-0.5 h-3.5 bg-pastel-terracotta animate-pulse" />
+            </div>
+          </div>
+          <div>
+            <div className="font-serif-display text-lg text-ink-glass font-semibold truncate">
+              {nowPlaying.title}
+            </div>
+            <div className="font-sans text-xs text-ink-glass-muted truncate">
+              {nowPlaying.artist}
+            </div>
+          </div>
+          <div className="font-sans text-[11px] text-pastel-terracotta font-medium border-t border-border-hairline pt-1.5 truncate">
+            {nowPlaying.album}
           </div>
         </div>
-        <div>
-          <div className="font-serif-display text-lg text-ink-glass font-semibold truncate">
-            {data.nowPlaying.title}
-          </div>
-          <div className="font-sans text-xs text-ink-glass-muted truncate">
-            {data.nowPlaying.artist}
-          </div>
-        </div>
-        <div className="font-sans text-[11px] text-pastel-terracotta font-medium border-t border-border-hairline pt-1.5 truncate">
-          {data.nowPlaying.album}
-        </div>
-      </div>
+      ) : (
+        <DegradedPlaceholder
+          title="Now Playing"
+          status="Music feed paused"
+          className="h-full min-h-0 min-w-0"
+        />
+      )}
     </div>
   );
 };
