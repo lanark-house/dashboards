@@ -4,6 +4,7 @@ import React from "react";
 
 import { arrivalAge } from "../../lib/grid/format";
 import type { NotificationReading } from "../../lib/grid/notifications";
+import { CommunityEventsCard } from "./CommunityEventsCard";
 import { GridCardBoundary } from "./GridCardBoundary";
 import { UnconfiguredState } from "./UnconfiguredState";
 
@@ -44,8 +45,7 @@ interface ScheduleRowProps {
 /**
  * Row 4: recent phone notifications and community events. The
  * notifications are those the server has captured since it started;
- * no community event feed is configured, so that card rests in its
- * unconfigured state until a real source is wired. Nothing is ever
+ * the events card reads its own aggregated feed. Nothing is ever
  * invented to fill the space.
  */
 export const ScheduleRow: React.FC<ScheduleRowProps> = ({
@@ -90,21 +90,7 @@ export const ScheduleRow: React.FC<ScheduleRowProps> = ({
       </section>
     </GridCardBoundary>
     <GridCardBoundary name="Community events" style={{ gridColumn: "8 / span 5", gridRow: 4 }}>
-      <section
-        className="glass-panel grid-card flex flex-col"
-        style={{ gridColumn: "8 / span 5", gridRow: 4 }}
-        aria-label="Community events"
-      >
-        <div className="mb-2 text-[12px] font-bold uppercase tracking-[0.14em] text-[var(--grid-ink-muted)]">
-          Community · Local Events
-        </div>
-        <div className="min-h-0 flex-1">
-          <UnconfiguredState
-            title="No event feed"
-            line="No community event feed is configured for the dashboard."
-          />
-        </div>
-      </section>
+      <CommunityEventsCard />
     </GridCardBoundary>
   </>
 );
