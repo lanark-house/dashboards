@@ -1,0 +1,74 @@
+// Static wiring for the information grid: which Home Assistant
+// entities and public still sources each tile reads. This is the
+// one place to change the Row 3 camera split or the motion pulse
+// set — tiles render an honest unconfigured state for anything
+// listed here that Home Assistant does not actually report.
+
+export interface FrigateTileConfig {
+  /** HA camera entity serving the still (via the server proxy). */
+  entityId: string;
+  /** Frigate person-occupancy sensor for this camera. */
+  personEntity: string;
+  /** Frigate motion sensor for this camera. */
+  motionEntity: string;
+}
+
+export interface TrafficTileConfig {
+  id: string;
+  /** Display name from the source catalogues (dashboards#25). */
+  label: string;
+  /** Public still URL; the browser loads it directly. */
+  url: string;
+}
+
+/** Row 3, left half: Frigate cameras (2). */
+export const FRIGATE_TILES: FrigateTileConfig[] = [
+  {
+    entityId: "camera.front_road",
+    personEntity: "binary_sensor.front_road_person_occupancy",
+    motionEntity: "binary_sensor.front_road_motion",
+  },
+  {
+    entityId: "camera.backyard_deck_camera",
+    personEntity: "binary_sensor.backyard_deck_camera_person_occupancy",
+    motionEntity: "binary_sensor.backyard_deck_camera_motion",
+  },
+];
+
+/** Row 3, right half: public traffic stills (2). Sources and names
+ * from the dashboards#25 camera research. */
+export const TRAFFIC_TILES: TrafficTileConfig[] = [
+  {
+    id: "511-184",
+    label: "QEII · Hwy 566",
+    url: "https://511.alberta.ca/map/Cctv/184",
+  },
+  {
+    id: "calgary-loc218",
+    label: "6 Ave & 10 St SW",
+    url: "https://trafficcam.calgary.ca/loc218.jpg",
+  },
+];
+
+export interface MotionSensorConfig {
+  entityId: string;
+  label: string;
+}
+
+/** Row 1 pulse set: the motion sensors the header strip reports,
+ * in display order. Labels are the rooms the sensors watch. */
+export const MOTION_SENSORS: MotionSensorConfig[] = [
+  { entityId: "binary_sensor.front_porch_front_door_motion", label: "Front Door" },
+  { entityId: "binary_sensor.deck_camera_motion", label: "Deck" },
+  { entityId: "binary_sensor.garage_garage_cam_motion", label: "Garage" },
+  { entityId: "binary_sensor.living_room_habi_motion_detection", label: "Office" },
+  { entityId: "binary_sensor.front_road_motion", label: "Front Road" },
+];
+
+/** How often the grid re-reads Home Assistant. */
+export const GRID_POLL_MS = 30_000;
+/** Frigate stills are snapshots; refresh on the grid's cadence. */
+export const FRIGATE_STILL_MS = 30_000;
+/** Calgary stills update about once a minute at the source and
+ * the 511 stills are snapshots of a live map feed. */
+export const TRAFFIC_STILL_MS = 60_000;
