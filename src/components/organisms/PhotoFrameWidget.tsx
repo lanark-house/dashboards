@@ -79,8 +79,9 @@ const PhotoFrameSlides: React.FC<{
           key={photo.id}
           src={photo.src}
           alt={photo.title}
+          loading="lazy"
           onError={() => setFailed(true)}
-          className="absolute inset-0 block h-full w-full object-cover"
+          className="art-plate-media absolute inset-0 block h-full w-full object-cover"
         />
       </div>
       <figcaption className="flex items-baseline justify-between gap-3 pt-[0.45rem]">

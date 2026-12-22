@@ -41,7 +41,7 @@ function expectNoOverlaps(placements: MasonryPlacement[]) {
 }
 
 describe("ephemeral widgets in the masonry composition", () => {
-  it("places an ephemeral widget by displacing the composition tail", () => {
+  it("places an ephemeral widget on the composition's fill tail", () => {
     const cam = camWidget();
     const resolved = resolveComposition(DEFAULT_COMPOSITION);
     const result = packWithDisplacement(
@@ -55,9 +55,11 @@ describe("ephemeral widgets in the masonry composition", () => {
     );
     expect(placement).toBeDefined();
     expect(placement).toMatchObject({ col: 1, colSpan: 6, height: 2 });
-    // The 6-wide camera takes the gallery band's space: the iframe
-    // plate is the displaced tail item.
-    expect(result.displacedWidgetIds).toEqual(["iframe"]);
+    // The 6-wide camera lands on the frame's photo-fill tail: the
+    // fill absorbers yield their space, so no composition widget
+    // is displaced. (Engine-level displacement of a real tail item
+    // is covered in the masonry pack tests.)
+    expect(result.displacedWidgetIds).toEqual([]);
     expect(result.overflowWidgetIds).toEqual([]);
     expect(result.complete).toBe(true);
     expectNoOverlaps(result.placements);

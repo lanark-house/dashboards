@@ -147,6 +147,7 @@ export const EphemeralAgentWidget: React.FC<EphemeralAgentWidgetProps> = ({
       degraded={widget.kind === "image" && imageFailed}
       icon={
         <DashboardIcon
+          name="sparkle"
           size="md"
           className={ACCENT_ICON_CLASS[widget.accent]}
         />
@@ -197,6 +198,7 @@ export const EphemeralAgentWidget: React.FC<EphemeralAgentWidgetProps> = ({
             <img
               src={widget.payload.url}
               alt={widget.payload.alt ?? widget.title}
+              loading="lazy"
               className="block h-full w-full object-cover"
               onError={() => setImageFailed(true)}
             />

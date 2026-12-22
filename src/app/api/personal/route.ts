@@ -1,13 +1,6 @@
 import { NextResponse } from "next/server";
 import { getHomeData } from "@/lib/home-assistant";
 
-/**
- * Serves the personal data that has a real source: the weather,
- * derived live from Home Assistant. Shared notes and now-playing
- * have no source wired — no notes store and no media-player feed
- * exist — so they are not served here; the notes-music widget
- * rests on its degraded placeholder until a source exists.
- */
 export async function GET() {
   const home = await getHomeData();
   const weather = home
@@ -41,7 +34,15 @@ export async function GET() {
     status: "success",
     timestamp: new Date().toISOString(),
     data: {
+      // No media player or notes source is wired to this
+      // deployment, so these fields report null and the Notes &
+      // Music widget rests on its degraded placards rather than
+      // presenting invented content as live. The weather below is
+      // the route's real payload, from Home Assistant.
+      nowPlaying: null,
       weather,
+      reminders: null,
+      anniversary: null,
     },
   });
 }

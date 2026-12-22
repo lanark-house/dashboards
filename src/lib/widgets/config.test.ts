@@ -64,10 +64,10 @@ describe("DEFAULT_COMPOSITION against the widget registry", () => {
       flowHeight: FRAME_HEIGHT_UNITS - ALERT_HEIGHT_UNITS,
       fillWidgetId: "photo-frame",
     });
-    // The alert band consumes two units; the composition's tail
-    // (the iframe plate) is the designated casualty, as dynamic
-    // overflow was under the lattice.
-    expect(result.overflowWidgetIds).toEqual(["iframe"]);
+    // The alert band consumes two units; the whole composition
+    // still fits inside the remaining ten, so nothing trims and
+    // the generated photo fill completes the frame.
+    expect(result.overflowWidgetIds).toEqual([]);
     expect(result.maxShortfall).toBeLessThanOrEqual(FILL_TOLERANCE_UNITS);
     for (const placement of result.placements) {
       expect(placement.top + placement.height).toBeLessThanOrEqual(

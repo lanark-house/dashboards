@@ -42,27 +42,21 @@ export const HomeAssistantWidget: React.FC<{ size?: WidgetSize }> = ({
 
   const compact = size === "small" || size === "medium";
 
-  const stats = data
+  const signals = data
     ? [
-        {
-          label: "Outside",
-          value: `${data.weather.conditionLabel} ${formatTemp(data.weather.temperature)}`,
-          tint: "bg-pastel-sky/60",
-        },
         {
           label: "Lights",
           value: `${data.lights.on} of ${data.lights.total} on`,
-          tint: "bg-pastel-sun/60",
+          fraction:
+            data.lights.total > 0 ? data.lights.on / data.lights.total : 0,
+          barClass: "bg-pastel-sun",
         },
         {
           label: "Blinds",
           value: `${data.covers.open} of ${data.covers.total} open`,
-          tint: "bg-pastel-peach/60",
-        },
-        {
-          label: "Sunset",
-          value: data.sunset ?? "—",
-          tint: "bg-pastel-lavender/60",
+          fraction:
+            data.covers.total > 0 ? data.covers.open / data.covers.total : 0,
+          barClass: "bg-pastel-peach",
         },
       ]
     : [];
@@ -74,7 +68,7 @@ export const HomeAssistantWidget: React.FC<{ size?: WidgetSize }> = ({
       loading={loading}
       degraded={!loading && data === null}
       degradedStatus="Home feed paused"
-      icon={<DashboardIcon size="md" className="text-pastel-frog" />}
+      icon={<DashboardIcon name="home" size="md" className="text-pastel-frog" />}
     >
       {data ? (
         compact ? (
@@ -116,20 +110,38 @@ export const HomeAssistantWidget: React.FC<{ size?: WidgetSize }> = ({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            {stats.map((stat) => (
-              <div
-                key={stat.label}
-                className={`${stat.tint} rounded-plate px-2.5 py-2 border border-border-hairline`}
-              >
-                <div className="font-sans text-[10px] uppercase tracking-widest text-pastel-frog-deep font-semibold">
-                  {stat.label}
+          <div className="flex min-h-0 flex-1 flex-col justify-center gap-2.5 rounded-plate border border-border-hairline bg-surface-card-muted px-3 py-2.5">
+            {signals.map((signal) => (
+              <div key={signal.label} className="flex flex-col gap-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-sans text-[10px] uppercase tracking-widest text-pastel-frog-deep font-semibold">
+                    {signal.label}
+                  </span>
+                  <span className="font-sans text-xs font-medium tabular-nums text-ink-primary">
+                    {signal.value}
+                  </span>
                 </div>
-                <div className="font-sans text-xs font-medium text-ink-primary mt-0.5">
-                  {stat.value}
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink-muted/15">
+                  <div
+                    className={`h-full rounded-full ${signal.barClass}`}
+                    style={{
+                      width: `${Math.round(signal.fraction * 100)}%`,
+                    }}
+                  />
                 </div>
               </div>
             ))}
+            <div className="flex items-baseline justify-between gap-2 border-t border-border-hairline pt-2 font-sans text-xs text-ink-muted">
+              <span className="truncate">
+                Outside {data.weather.conditionLabel}{" "}
+                {formatTemp(data.weather.temperature)}
+                {data.weather.windSpeed !== null &&
+                  ` · Wind ${data.weather.windSpeed} km/h`}
+              </span>
+              <span className="shrink-0 tabular-nums">
+                {data.sunset ? `Sunset ${data.sunset}` : ""}
+              </span>
+            </div>
           </div>
         </div>
         )

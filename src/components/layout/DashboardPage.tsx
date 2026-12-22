@@ -58,7 +58,8 @@ const EPHEMERAL_POLL_MS =
 
 /** Half the 12px gutter, applied as padding inside each positioned
  * box so neighbouring tiles sit 12px apart and the flow keeps a
- * 16px edge inside the frame. */
+ * 10px edge inside the frame (the gutter half plus the frame's own
+ * 4px padding). */
 const GUTTER_HALF = "6px";
 
 function placementStyle(
@@ -352,7 +353,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     >
     <main
       onContextMenu={(event) => event.preventDefault()}
-      className="w-screen h-screen artistic-background flex items-center justify-center p-3 overflow-hidden select-none touch-manipulation"
+      className="w-screen h-screen artistic-background flex items-center justify-center p-1.5 overflow-hidden select-none touch-manipulation"
     >
       {/* 9:16 Portrait Viewport Container with inset picture frame matte border */}
       <div className="h-full aspect-[9/16] frame-matte bg-surface-canvas/95 border border-border-hairline rounded-frame shadow-2xl overflow-hidden relative">
