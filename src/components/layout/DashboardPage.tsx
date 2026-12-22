@@ -11,7 +11,7 @@ import { HomeAssistantWidget } from "../organisms/HomeAssistantWidget";
 import { PhotoFrameWidget } from "../organisms/PhotoFrameWidget";
 import { SecondaryInfoWidget } from "../organisms/SecondaryInfoWidget";
 import { UrgentAlertBanner } from "../organisms/UrgentAlertBanner";
-import { WeatherFrogHeader } from "../organisms/WeatherFrogHeader";
+import { HomeFroggyHero } from "../organisms/HomeFroggyHero";
 import { WorkPerformanceWidget } from "../organisms/WorkPerformanceWidget";
 import { solveLayout } from "../../lib/grid/layout-engine";
 import { packBackfill } from "../../lib/grid/backfill";
@@ -26,6 +26,7 @@ interface PersonalData {
     temp: number | null;
     condition: string;
     summary: string;
+    presence?: string;
   };
 }
 
@@ -99,10 +100,11 @@ export const DashboardPage: React.FC = () => {
     switch (widgetId) {
       case "weather-hero":
         return (
-          <WeatherFrogHeader
+          <HomeFroggyHero
             temp={personalData?.weather.temp ?? null}
             condition={personalData?.weather.condition ?? "Loading"}
             summary={personalData?.weather.summary ?? ""}
+            presence={personalData?.weather.presence ?? null}
           />
         );
       case "home-telemetry":

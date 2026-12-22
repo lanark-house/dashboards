@@ -211,3 +211,18 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+@keyframes froggy-hero-bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-4px); }
+}
+
+.froggy-hero-bob {
+  animation: froggy-hero-bob 1.2s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .froggy-hero-bob {
+    animation: none !important;
+  }
+}

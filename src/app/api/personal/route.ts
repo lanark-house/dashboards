@@ -19,6 +19,7 @@ export async function GET() {
           .join(" · "),
         location: "Airdrie",
         sensorEntity: "weather.airdrie_forecast",
+        presence: home.presence,
       }
     : {
         temp: null,
@@ -26,6 +27,7 @@ export async function GET() {
         summary: "",
         location: "Airdrie",
         sensorEntity: "weather.airdrie_forecast",
+        presence: "unknown",
       };
 
   return NextResponse.json({
