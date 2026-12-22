@@ -7,6 +7,11 @@ Wants=network-online.target
 Image=docker.io/otel/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0
 Network=host
 User=0
+# The collector is a trusted host agent: the journald receiver runs the
+# host journalctl against /hostfs, and SELinux denies the default
+# container label read access to the journal. spc_t is the label type
+# for host agents that need that access.
+SecurityLabelType=spc_t
 EnvironmentFile=/etc/otelcol/otel.env
 Volume=/etc/otelcol/config.yaml:/etc/otelcol-contrib/config.yaml:ro
 Volume=/:/hostfs:ro
