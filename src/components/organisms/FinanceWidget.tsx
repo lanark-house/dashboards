@@ -85,7 +85,7 @@ export const FinanceWidget: React.FC<{ size?: WidgetSize }> = ({ size = "medium"
               value={formatSigned(data.dayChange)}
               subtext={formatSignedPercent(data.dayChangePercent)}
               trend={data.dayChange < 0 ? "down" : data.dayChange > 0 ? "up" : "neutral"}
-              className="flex-1 py-1.5 px-2.5 border border-surface-border bg-surface-canvas/90 rounded-xl"
+              className="flex-1 px-2.5 py-1.5 rounded-plate border border-border-hairline bg-surface-card-muted"
             />
             {data.sparkline && (
               <div className="w-1/2">

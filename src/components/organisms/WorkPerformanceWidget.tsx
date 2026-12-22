@@ -67,7 +67,7 @@ export const WorkPerformanceWidget: React.FC<{ size?: WidgetSize }> = ({
               <div className="font-sans text-xs text-ink-muted mt-1">{data.commitsToday} commits pushed</div>
             </div>
 
-            <div className="flex items-center gap-3 text-xs tabular-nums text-ink-primary bg-surface-canvas/90 px-3 py-1.5 rounded-xl border border-surface-border">
+            <div className="flex items-center gap-3 text-xs tabular-nums text-ink-primary bg-surface-canvas/90 px-3 py-1.5 rounded-plate border border-border-hairline">
               <span>CPU: <strong className="text-pastel-frog-deep">{data.serverHealth.cpuUsage}%</strong></span>
               <span>RAM: <strong className="text-pastel-terracotta">{data.serverHealth.memoryUsage}%</strong></span>
             </div>

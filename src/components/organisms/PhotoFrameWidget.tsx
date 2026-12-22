@@ -44,75 +44,21 @@ export const PhotoFrameWidget: React.FC<PhotoFrameWidgetProps> = ({
   const photo = photos[(seed + index) % photos.length];
 
   return (
-    <figure
-      style={{
-        margin: 0,
-        width: "100%",
-        height: "100%",
-        boxSizing: "border-box",
-        backgroundColor: "var(--surface-card)",
-        border: "1px solid var(--surface-border)",
-        borderRadius: "0.75rem",
-        padding: "0.55rem",
-        boxShadow: "0 4px 14px -4px rgba(44, 53, 49, 0.18)",
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden",
-      }}
-    >
-      <div
-        style={{
-          flex: 1,
-          minHeight: 0,
-          borderRadius: "0.4rem",
-          overflow: "hidden",
-          backgroundColor: "var(--surface-canvas)",
-        }}
-      >
+    <figure className="plate-mat m-0 box-border flex h-full w-full flex-col overflow-hidden rounded-plate bg-surface-card p-[0.55rem]">
+      <div className="min-h-0 flex-1 overflow-hidden rounded-sm bg-surface-canvas">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           key={photo.id}
           src={photo.src}
           alt={photo.title}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            display: "block",
-          }}
+          className="block h-full w-full object-cover"
         />
       </div>
-      <figcaption
-        style={{
-          paddingTop: "0.45rem",
-          display: "flex",
-          alignItems: "baseline",
-          justifyContent: "space-between",
-          gap: "0.75rem",
-        }}
-      >
-        <span
-          className="font-serif-display"
-          style={{
-            fontSize: "0.92rem",
-            fontWeight: 600,
-            color: "var(--ink-primary)",
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-          }}
-        >
+      <figcaption className="flex items-baseline justify-between gap-3 pt-[0.45rem]">
+        <span className="font-serif-display truncate text-[0.92rem] font-semibold text-ink-primary">
           {photo.title}
         </span>
-        <span
-          style={{
-            fontSize: "0.62rem",
-            letterSpacing: "0.12em",
-            textTransform: "uppercase",
-            color: "var(--ink-muted)",
-            whiteSpace: "nowrap",
-          }}
-        >
+        <span className="font-sans whitespace-nowrap text-[0.62rem] uppercase tracking-[0.12em] text-ink-muted">
           {photo.series}
         </span>
       </figcaption>

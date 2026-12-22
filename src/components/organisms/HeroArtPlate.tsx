@@ -27,7 +27,7 @@ export const HeroArtPlate: React.FC = () => {
       data-testid="hero-art-plate"
       data-season={theme.season}
       data-weather={theme.weatherTheme}
-      className="relative h-full w-full min-h-0 overflow-hidden rounded-2xl border border-surface-border bg-surface-card"
+      className="froggy-glass-card relative h-full w-full min-h-0 overflow-hidden rounded-plate"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -35,7 +35,7 @@ export const HeroArtPlate: React.FC = () => {
         alt=""
         className="froggy-hero-bob absolute inset-0 h-full w-full object-cover"
       />
-      <div className="absolute inset-x-0 bottom-0 bg-surface-canvas/85 backdrop-blur-sm">
+      <div className="caption-bar absolute inset-x-0 bottom-0 z-10">
         <div className="flex items-end justify-between gap-3 px-4 py-2.5">
           <div className="min-w-0">
             <div className="truncate font-serif-display text-xl font-semibold leading-tight text-ink-primary">
