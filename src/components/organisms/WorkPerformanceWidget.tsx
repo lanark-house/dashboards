@@ -53,7 +53,24 @@ export const WorkPerformanceWidget: React.FC<{ size?: WidgetSize }> = ({
       degraded={!loading && data === null}
       icon={<DashboardIcon size="md" className="text-pastel-frog" />}
     >
-      {data && (
+      {data &&
+        (size === "large" ? (
+          <div className="flex h-full min-h-0 flex-col justify-center gap-2 px-1">
+            <div>
+              <span className="block truncate font-sans text-xs uppercase text-ink-muted font-semibold">Open Pull Requests</span>
+              <div className="truncate font-serif-display text-2xl font-semibold tabular-nums text-ink-primary">{data.openPRs} Active</div>
+              <span className="block truncate font-sans text-xs tabular-nums text-pastel-frog-deep font-medium">CI Build {data.ciSuccessRate}%</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge label="CI PASSING" variant="success" />
+              <span className="font-sans text-xs text-ink-muted">{data.commitsToday} commits pushed</span>
+            </div>
+            <div className="flex items-center gap-3 self-start text-xs tabular-nums text-ink-primary bg-surface-canvas/90 px-3 py-1.5 rounded-plate border border-border-hairline">
+              <span>CPU: <strong className="text-pastel-frog-deep">{data.serverHealth.cpuUsage}%</strong></span>
+              <span>RAM: <strong className="text-pastel-terracotta">{data.serverHealth.memoryUsage}%</strong></span>
+            </div>
+          </div>
+        ) : (
         <div className="flex items-center justify-between h-full min-h-0 px-2 gap-4">
           <div className="min-w-0">
             <span className="block truncate font-sans text-xs uppercase text-ink-muted font-semibold">Open Pull Requests</span>
@@ -73,7 +90,7 @@ export const WorkPerformanceWidget: React.FC<{ size?: WidgetSize }> = ({
             </div>
           </div>
         </div>
-      )}
+        ))}
     </StandardWidget>
   );
 };

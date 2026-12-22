@@ -45,6 +45,11 @@ describe("DEFAULT_COMPOSITION against the widget registry", () => {
     expect(result.overflowWidgetIds).toEqual([]);
     expect(result.complete).toBe(true);
     expect(result.maxShortfall).toBeLessThanOrEqual(FILL_TOLERANCE_UNITS);
+    // The default arrangement fills the frame exactly with its own
+    // widgets; the photo fill has nothing to rescue.
+    expect(
+      result.placements.filter((p) => p.key.startsWith("fill-")),
+    ).toEqual([]);
     const placedIds = result.placements
       .filter((p) => !p.absorber)
       .map((p) => p.widgetId)
@@ -65,8 +70,9 @@ describe("DEFAULT_COMPOSITION against the widget registry", () => {
       fillWidgetId: "photo-frame",
     });
     // The alert band consumes two units; the composition's tail
-    // (the iframe plate) is the designated casualty, as dynamic
-    // overflow was under the lattice.
+    // (the comics plate) is the designated casualty, as dynamic
+    // overflow was under the lattice. The DevOps card slides up
+    // into the vacated half of the bottom band.
     expect(result.overflowWidgetIds).toEqual(["iframe"]);
     expect(result.maxShortfall).toBeLessThanOrEqual(FILL_TOLERANCE_UNITS);
     for (const placement of result.placements) {

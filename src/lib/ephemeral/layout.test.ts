@@ -55,9 +55,10 @@ describe("ephemeral widgets in the masonry composition", () => {
     );
     expect(placement).toBeDefined();
     expect(placement).toMatchObject({ col: 1, colSpan: 6, height: 2 });
-    // The 6-wide camera takes the gallery band's space: the iframe
-    // plate is the displaced tail item.
-    expect(result.displacedWidgetIds).toEqual(["iframe"]);
+    // The 6-wide camera takes the bottom band's space: the tail
+    // yields in composition order — the DevOps status card first,
+    // then the comics plate.
+    expect(result.displacedWidgetIds).toEqual(["life-work-status", "iframe"]);
     expect(result.overflowWidgetIds).toEqual([]);
     expect(result.complete).toBe(true);
     expectNoOverlaps(result.placements);

@@ -9,6 +9,7 @@ import { EphemeralAgentWidget } from "../../components/organisms/EphemeralAgentW
 import { FinanceWidget } from "../../components/organisms/FinanceWidget";
 import { HeroArtPlate } from "../../components/organisms/HeroArtPlate";
 import { HomeAssistantWidget } from "../../components/organisms/HomeAssistantWidget";
+import { OfficeTempWidget } from "../../components/organisms/OfficeTempWidget";
 import { PhotoFrameWidget } from "../../components/organisms/PhotoFrameWidget";
 import { SecondaryInfoWidget } from "../../components/organisms/SecondaryInfoWidget";
 import { WeatherWidget } from "../../components/organisms/WeatherWidget";
@@ -78,6 +79,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
       { colSpan: 4, height: 1 },
       { colSpan: 6, height: 1 },
       { colSpan: 3, height: 2 },
+      { colSpan: 2, height: 2.3 },
     ],
     heightBehaviour: "natural",
     persistence: "persistent",
@@ -110,7 +112,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
     widgetId: "weather",
     component: WeatherWidget,
     footprints: [
-      { colSpan: 2, height: 1.1 },
+      { colSpan: 2, height: 2, minHeight: 1.1, maxHeight: 2 },
       { colSpan: 3, height: 2 },
       { colSpan: 6, height: 2 },
     ],
@@ -123,8 +125,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
     widgetId: "home-telemetry",
     component: HomeAssistantWidget,
     footprints: [
-      { colSpan: 2, height: 1.1 },
-      { colSpan: 2, height: 2 },
+      { colSpan: 2, height: 2, minHeight: 1.1, maxHeight: 2 },
       { colSpan: 3, height: 2 },
     ],
     heightBehaviour: "natural",
@@ -136,8 +137,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
     widgetId: "finances",
     component: FinanceWidget,
     footprints: [
-      { colSpan: 2, height: 1.1 },
-      { colSpan: 2, height: 2 },
+      { colSpan: 2, height: 2, minHeight: 1.1, maxHeight: 2 },
       { colSpan: 3, height: 2 },
     ],
     heightBehaviour: "natural",
@@ -182,12 +182,26 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
       { colSpan: 3, height: 2.1, minHeight: 1.8, maxHeight: 2.4 },
       { colSpan: 2, height: 2 },
       { colSpan: 6, height: 2 },
+      { colSpan: 4, height: 4.6, minHeight: 4, maxHeight: 5.2 },
     ],
     heightBehaviour: "natural",
     persistence: "persistent",
     refreshIntervalMs: null,
     fallback: "degraded-placeholder",
     validateProps: validateIframeProps,
+  }),
+  // A small status card carrying the office temperature from the
+  // Home Assistant feed (the climate entity's current temperature).
+  // It sits in the bottom status stack beside the comics plate;
+  // the full telemetry card lives further up the frame.
+  "office-temp": define({
+    widgetId: "office-temp",
+    component: OfficeTempWidget,
+    footprints: [{ colSpan: 2, height: 2.3 }],
+    heightBehaviour: "natural",
+    persistence: "persistent",
+    refreshIntervalMs: 60_000,
+    fallback: "degraded-placeholder",
   }),
   // The fill widget: photo plates the packer generates to absorb
   // vertical slack, and the one absorber a composition may place
