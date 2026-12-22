@@ -7,16 +7,11 @@ export type WidgetSize = "small" | "medium" | "large" | "xlarge";
 
 interface StandardWidgetProps {
   title: string;
-  /** Named footprint, kept for existing widgets. Explicit span props
-   * below take precedence. Every named size is an allowed grid
-   * footprint (see src/lib/grid/types.ts). */
+  /** The form factor the layout layer assigned this placement
+   * (derived from its masonry footprint); widgets with compact
+   * forms render them at "small"/"medium". The shell itself fills
+   * whatever box the layout layer positions it in. */
   size?: WidgetSize;
-  /** Grid footprint in grid units, from the allowed sizes. */
-  colSpan?: number;
-  rowSpan?: number;
-  /** Explicit 1-based grid anchor; omit for auto-placement. */
-  colStart?: number;
-  rowStart?: number;
   loading?: boolean;
   /** When true, the body renders the degraded placeholder instead of
    * children: the widget's data is missing or offline. */
@@ -26,43 +21,17 @@ interface StandardWidgetProps {
   className?: string;
 }
 
-const SIZE_SPANS: Record<WidgetSize, { colSpan: number; rowSpan: number }> = {
-  small: { colSpan: 1, rowSpan: 1 },
-  medium: { colSpan: 2, rowSpan: 1 },
-  large: { colSpan: 2, rowSpan: 2 },
-  xlarge: { colSpan: 3, rowSpan: 2 },
-};
-
 export const StandardWidget: React.FC<StandardWidgetProps> = ({
   title,
-  size = "medium",
-  colSpan,
-  rowSpan,
-  colStart,
-  rowStart,
   loading = false,
   degraded = false,
   icon,
   children,
   className = "",
 }) => {
-  const cols = colSpan ?? SIZE_SPANS[size].colSpan;
-  const rows = rowSpan ?? SIZE_SPANS[size].rowSpan;
-  const placementStyle: React.CSSProperties = {
-    gridColumn:
-      colStart !== undefined
-        ? `${colStart} / span ${cols}`
-        : `span ${cols} / span ${cols}`,
-    gridRow:
-      rowStart !== undefined
-        ? `${rowStart} / span ${rows}`
-        : `span ${rows} / span ${rows}`,
-  };
-
   return (
     <div
       style={{
-        ...placementStyle,
         width: "100%",
         height: "100%",
         boxSizing: "border-box",

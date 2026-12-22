@@ -1,25 +1,25 @@
-import type { LayoutInput } from "../grid/types";
+import type { CompositionItem } from "../masonry/types";
 
 /**
- * The default dashboard layout: pinned static-zone anchors and the
- * dynamic-zone widgets, in placement order. Anchors are stated in
- * alert-free coordinates (the layout engine shifts them when an
- * urgent alert is active). Every widgetId must exist in registry.ts
- * and every footprint must be one of that widget's allowedSizes;
- * config.test.ts enforces both.
+ * The default composition: the ordered widget set the dashboard
+ * renders when no agent has swapped in an override. The order
+ * follows the reference arrangement's rhythm — utility strip,
+ * context pair, hero art plate, compact strip, gallery plate — but
+ * it is data, not structure: the masonry packer places any
+ * composition it is given, and POST /api/widgets/composition can
+ * replace this set wholesale. Every widgetId must exist in
+ * registry.ts and every item must select a footprint that widget
+ * declares; config.test.ts enforces both, and that the set packs to
+ * a complete fill with and without the alert band.
  */
-export const DEFAULT_LAYOUT: LayoutInput = {
-  hasUrgentAlert: false,
-  staticWidgets: [
-    { widgetId: "weather-hero", col: 1, row: 1, colSpan: 6, rowSpan: 2 },
-    { widgetId: "home-telemetry", col: 1, row: 3, colSpan: 3, rowSpan: 2 },
-    { widgetId: "finances", col: 4, row: 3, colSpan: 3, rowSpan: 2 },
-    { widgetId: "life-work-status", col: 1, row: 5, colSpan: 6, rowSpan: 1 },
-    { widgetId: "clock", col: 1, row: 6, colSpan: 6, rowSpan: 1 },
-  ],
-  dynamicWidgets: [
-    { widgetId: "notes-music", colSpan: 6, rowSpan: 1 },
-    { widgetId: "comic-art", colSpan: 3, rowSpan: 2 },
-    { widgetId: "art-carousel", colSpan: 3, rowSpan: 2 },
-  ],
-};
+export const DEFAULT_COMPOSITION: CompositionItem[] = [
+  { widgetId: "clock", colSpan: 2 },
+  { widgetId: "life-work-status", colSpan: 4 },
+  { widgetId: "notes-music", colSpan: 6 },
+  { widgetId: "hero-art", colSpan: 6 },
+  { widgetId: "weather", colSpan: 2 },
+  { widgetId: "home-telemetry", colSpan: 2 },
+  { widgetId: "finances", colSpan: 2 },
+  { widgetId: "art-carousel", colSpan: 6 },
+  { widgetId: "comic-art", colSpan: 3, height: 2.1 },
+];

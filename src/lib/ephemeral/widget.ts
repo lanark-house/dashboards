@@ -1,4 +1,4 @@
-import type { DynamicWidgetSpec, GridSize } from "../grid/types";
+import type { CompositionItem, ResolvedItem } from "../masonry/types";
 
 export type EphemeralWidgetKind = "metric" | "list" | "markdown" | "image";
 
@@ -7,11 +7,16 @@ export type EphemeralAccent = "frog" | "sun" | "sky" | "lavender" | "peach";
 /** Footprint names an ephemeral widget may declare. */
 export type EphemeralSize = "2x1" | "2x2" | "3x2" | "6x2";
 
-export const EPHEMERAL_SIZE_GRID: Record<EphemeralSize, GridSize> = {
-  "2x1": { colSpan: 2, rowSpan: 1 },
-  "2x2": { colSpan: 2, rowSpan: 2 },
-  "3x2": { colSpan: 3, rowSpan: 2 },
-  "6x2": { colSpan: 6, rowSpan: 2 },
+/** Masonry footprint per size name: a column span and a height in
+ * frame units. */
+export const EPHEMERAL_SIZE_GRID: Record<
+  EphemeralSize,
+  { colSpan: number; height: number }
+> = {
+  "2x1": { colSpan: 2, height: 1 },
+  "2x2": { colSpan: 2, height: 2 },
+  "3x2": { colSpan: 3, height: 2 },
+  "6x2": { colSpan: 6, height: 2 },
 };
 
 export interface MetricPayload {
@@ -45,8 +50,8 @@ interface EphemeralWidgetBase {
 
 /**
  * A one-off widget pushed by an agent via POST /api/widgets/ephemeral.
- * It renders in the dynamic bottom zone until expiresAt, then drops
- * out of every read and the photo-frame backfill reclaims its cells.
+ * It joins the page composition until expiresAt, then drops out of
+ * every read and the photo fill reclaims its space.
  */
 export type EphemeralWidget = EphemeralWidgetBase &
   (
@@ -299,16 +304,31 @@ export function parseEphemeralWidget(
   }
 }
 
-/** The layout-engine widgetId an ephemeral widget is placed under. */
+/** The placement widgetId an ephemeral widget is packed under. */
 export function ephemeralPlacementId(id: string): string {
   return `ephemeral-${id}`;
 }
 
-/** The dynamic-zone spec an ephemeral widget participates in the
- * layout solver with. */
-export function toDynamicSpec(widget: EphemeralWidget): DynamicWidgetSpec {
+/** The composition item an ephemeral widget joins the page's
+ * composition with. */
+export function toCompositionItem(widget: EphemeralWidget): CompositionItem {
   return {
     widgetId: ephemeralPlacementId(widget.id),
     ...EPHEMERAL_SIZE_GRID[widget.size],
+  };
+}
+
+/** The resolved packer input for an ephemeral widget: a natural
+ * widget at its declared footprint. Ephemeral widgets are not in
+ * the registry, so the page resolves them here instead of through
+ * the composition resolver. */
+export function toResolvedItem(widget: EphemeralWidget): ResolvedItem {
+  const { colSpan, height } = EPHEMERAL_SIZE_GRID[widget.size];
+  return {
+    widgetId: ephemeralPlacementId(widget.id),
+    colSpan,
+    height,
+    minHeight: height,
+    absorber: false,
   };
 }

@@ -5,11 +5,16 @@ import { ArtCarouselWidget } from "../../components/organisms/ArtCarouselWidget"
 import { ComicArtCarouselWidget } from "../../components/organisms/ComicArtCarouselWidget";
 import { EphemeralAgentWidget } from "../../components/organisms/EphemeralAgentWidget";
 import { FinanceWidget } from "../../components/organisms/FinanceWidget";
+import { HeroArtPlate } from "../../components/organisms/HeroArtPlate";
 import { HomeAssistantWidget } from "../../components/organisms/HomeAssistantWidget";
+import { PhotoFrameWidget } from "../../components/organisms/PhotoFrameWidget";
 import { SecondaryInfoWidget } from "../../components/organisms/SecondaryInfoWidget";
-import { HomeFroggyHero } from "../../components/organisms/HomeFroggyHero";
+import { WeatherWidget } from "../../components/organisms/WeatherWidget";
 import { WorkPerformanceWidget } from "../../components/organisms/WorkPerformanceWidget";
-import type { DashboardZone, GridSize } from "../grid/types";
+import type {
+  HeightBehaviour,
+  WidgetFootprint,
+} from "../masonry/types";
 
 export type WidgetPersistence = "persistent" | "ephemeral";
 
@@ -23,8 +28,13 @@ export interface WidgetDefinition {
   // component untyped and each render site supplies its props.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   component: ComponentType<any>;
-  allowedSizes: GridSize[];
-  zone: Exclude<DashboardZone, "backfill">;
+  /** The footprints this widget may occupy in a composition. A
+   * composition item is valid only at a declared column span, at a
+   * height inside the footprint's permitted range. */
+  footprints: WidgetFootprint[];
+  /** "natural" widgets render at their declared height; "absorber"
+   * widgets stretch to absorb the frame's vertical slack. */
+  heightBehaviour: HeightBehaviour;
   persistence: WidgetPersistence;
   /** Poll interval for the widget's data, or null when the widget is
    * self-contained (clock, carousels). */
@@ -35,64 +45,32 @@ export interface WidgetDefinition {
 const define = (definition: WidgetDefinition): WidgetDefinition => definition;
 
 /**
- * The single declarative registry of dashboard widgets. Adding a
- * widget means adding one entry here and one placement in config.ts;
- * the layout engine and the validation tests do the rest.
+ * The single declarative catalog of dashboard widgets. Rendering,
+ * composition validation and the agent catalog API all read this
+ * registry; adding a widget means adding one entry here.
  */
 export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
-  "weather-hero": define({
-    widgetId: "weather-hero",
-    component: HomeFroggyHero,
-    allowedSizes: [{ colSpan: 6, rowSpan: 2 }],
-    zone: "static",
-    persistence: "persistent",
-    refreshIntervalMs: 60_000,
-    fallback: "degraded-placeholder",
-  }),
   clock: define({
     widgetId: "clock",
     component: ClockDivider,
-    allowedSizes: [
-      { colSpan: 6, rowSpan: 1 },
-      { colSpan: 2, rowSpan: 1 },
+    footprints: [
+      { colSpan: 2, height: 1 },
+      { colSpan: 6, height: 1 },
     ],
-    zone: "static",
+    heightBehaviour: "natural",
     persistence: "persistent",
     refreshIntervalMs: null,
     fallback: "hide",
   }),
-  "home-telemetry": define({
-    widgetId: "home-telemetry",
-    component: HomeAssistantWidget,
-    allowedSizes: [
-      { colSpan: 3, rowSpan: 2 },
-      { colSpan: 2, rowSpan: 2 },
-    ],
-    zone: "static",
-    persistence: "persistent",
-    refreshIntervalMs: 60_000,
-    fallback: "degraded-placeholder",
-  }),
-  finances: define({
-    widgetId: "finances",
-    component: FinanceWidget,
-    allowedSizes: [
-      { colSpan: 3, rowSpan: 2 },
-      { colSpan: 2, rowSpan: 2 },
-    ],
-    zone: "static",
-    persistence: "persistent",
-    refreshIntervalMs: 300_000,
-    fallback: "degraded-placeholder",
-  }),
   "life-work-status": define({
     widgetId: "life-work-status",
     component: WorkPerformanceWidget,
-    allowedSizes: [
-      { colSpan: 6, rowSpan: 1 },
-      { colSpan: 3, rowSpan: 2 },
+    footprints: [
+      { colSpan: 4, height: 1 },
+      { colSpan: 6, height: 1 },
+      { colSpan: 3, height: 2 },
     ],
-    zone: "static",
+    heightBehaviour: "natural",
     persistence: "persistent",
     refreshIntervalMs: 300_000,
     fallback: "degraded-placeholder",
@@ -100,54 +78,118 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
   "notes-music": define({
     widgetId: "notes-music",
     component: SecondaryInfoWidget,
-    allowedSizes: [
-      { colSpan: 6, rowSpan: 1 },
-      { colSpan: 3, rowSpan: 2 },
+    footprints: [
+      { colSpan: 6, height: 2 },
+      { colSpan: 6, height: 1 },
+      { colSpan: 3, height: 2 },
     ],
-    zone: "dynamic",
+    heightBehaviour: "natural",
     persistence: "persistent",
     refreshIntervalMs: 60_000,
     fallback: "degraded-placeholder",
   }),
-  "comic-art": define({
-    widgetId: "comic-art",
-    component: ComicArtCarouselWidget,
-    allowedSizes: [
-      { colSpan: 3, rowSpan: 2 },
-      { colSpan: 2, rowSpan: 2 },
-    ],
-    zone: "dynamic",
+  "hero-art": define({
+    widgetId: "hero-art",
+    component: HeroArtPlate,
+    footprints: [{ colSpan: 6, height: 3.6, minHeight: 3, maxHeight: 4.4 }],
+    heightBehaviour: "natural",
     persistence: "persistent",
     refreshIntervalMs: null,
     fallback: "hide",
   }),
+  weather: define({
+    widgetId: "weather",
+    component: WeatherWidget,
+    footprints: [
+      { colSpan: 2, height: 1.1 },
+      { colSpan: 3, height: 2 },
+      { colSpan: 6, height: 2 },
+    ],
+    heightBehaviour: "natural",
+    persistence: "persistent",
+    refreshIntervalMs: 60_000,
+    fallback: "degraded-placeholder",
+  }),
+  "home-telemetry": define({
+    widgetId: "home-telemetry",
+    component: HomeAssistantWidget,
+    footprints: [
+      { colSpan: 2, height: 1.1 },
+      { colSpan: 2, height: 2 },
+      { colSpan: 3, height: 2 },
+    ],
+    heightBehaviour: "natural",
+    persistence: "persistent",
+    refreshIntervalMs: 60_000,
+    fallback: "degraded-placeholder",
+  }),
+  finances: define({
+    widgetId: "finances",
+    component: FinanceWidget,
+    footprints: [
+      { colSpan: 2, height: 1.1 },
+      { colSpan: 2, height: 2 },
+      { colSpan: 3, height: 2 },
+    ],
+    heightBehaviour: "natural",
+    persistence: "persistent",
+    refreshIntervalMs: 300_000,
+    fallback: "degraded-placeholder",
+  }),
   "art-carousel": define({
     widgetId: "art-carousel",
     component: ArtCarouselWidget,
-    allowedSizes: [
-      { colSpan: 3, rowSpan: 2 },
-      { colSpan: 2, rowSpan: 2 },
+    footprints: [
+      { colSpan: 6, height: 2.2 },
+      { colSpan: 3, height: 2 },
+      { colSpan: 2, height: 2 },
     ],
-    zone: "dynamic",
+    heightBehaviour: "natural",
+    persistence: "persistent",
+    refreshIntervalMs: null,
+    fallback: "hide",
+  }),
+  "comic-art": define({
+    widgetId: "comic-art",
+    component: ComicArtCarouselWidget,
+    footprints: [
+      { colSpan: 3, height: 2.1, minHeight: 1.8, maxHeight: 2.4 },
+      { colSpan: 2, height: 2 },
+      { colSpan: 6, height: 2 },
+    ],
+    heightBehaviour: "natural",
+    persistence: "persistent",
+    refreshIntervalMs: null,
+    fallback: "hide",
+  }),
+  // The fill widget: photo plates the packer generates to absorb
+  // vertical slack, and the one absorber a composition may place
+  // explicitly. Its declared height is nominal; placement stretches
+  // it from minHeight up to whatever its columns need.
+  "photo-frame": define({
+    widgetId: "photo-frame",
+    component: PhotoFrameWidget,
+    footprints: [{ colSpan: 6, height: 2, minHeight: 1 }],
+    heightBehaviour: "absorber",
     persistence: "persistent",
     refreshIntervalMs: null,
     fallback: "hide",
   }),
   // Agent-pushed one-off widgets (POST /api/widgets/ephemeral). Each
-  // stored widget becomes one dynamic-zone placement under the id
-  // `ephemeral-<id>`; this entry carries the shared contract: the
-  // footprints an ephemeral widget may declare, the zone it renders
-  // in, and how often the page polls for pushes and expiries.
+  // stored widget joins the composition under the id `ephemeral-<id>`;
+  // this entry carries the shared contract: the footprints an
+  // ephemeral widget may declare and how often the page polls for
+  // pushes and expiries. It is a template, not a placeable widget.
   "ephemeral-agent": define({
     widgetId: "ephemeral-agent",
     component: EphemeralAgentWidget,
-    allowedSizes: [
-      { colSpan: 2, rowSpan: 1 },
-      { colSpan: 2, rowSpan: 2 },
-      { colSpan: 3, rowSpan: 2 },
-      { colSpan: 6, rowSpan: 2 },
+    footprints: [
+      { colSpan: 2, height: 1 },
+      { colSpan: 2, height: 2 },
+      { colSpan: 3, height: 2 },
+      { colSpan: 6, height: 2 },
     ],
-    zone: "dynamic",
+    heightBehaviour: "natural",
     persistence: "ephemeral",
     refreshIntervalMs: 30_000,
     fallback: "degraded-placeholder",
@@ -162,4 +204,15 @@ export function getWidgetDefinition(widgetId: string): WidgetDefinition {
     );
   }
   return definition;
+}
+
+/** The footprint a composition item selects, or null when the widget
+ * declares no footprint at that column span. */
+export function footprintFor(
+  definition: WidgetDefinition,
+  colSpan: number,
+): WidgetFootprint | null {
+  return (
+    definition.footprints.find((f) => f.colSpan === colSpan) ?? null
+  );
 }

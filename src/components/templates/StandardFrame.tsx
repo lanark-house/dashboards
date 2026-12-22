@@ -1,5 +1,4 @@
 import React from "react";
-import { GRID_COLS, GRID_ROWS } from "../../lib/grid/types";
 
 interface StandardFrameProps {
   children: React.ReactNode;
@@ -7,9 +6,11 @@ interface StandardFrameProps {
 }
 
 /**
- * The 9:16 portrait frame: a strict GRID_COLS x GRID_ROWS CSS grid
- * (12px gutters, 16px outer padding) that fills its container with no
- * scrolling or clipping.
+ * The 9:16 portrait frame: a positioned surface the masonry layout
+ * renders into. Children are placed by the layout layer as
+ * absolutely positioned boxes whose coordinates are percentages of
+ * this frame's content box, so the frame itself carries no track
+ * template and never scrolls.
  */
 export const StandardFrame: React.FC<StandardFrameProps> = ({
   children,
@@ -22,17 +23,15 @@ export const StandardFrame: React.FC<StandardFrameProps> = ({
         height: "100%",
         boxSizing: "border-box",
         backgroundColor: "transparent",
-        padding: "16px",
-        display: "grid",
-        gridTemplateColumns: `repeat(${GRID_COLS}, minmax(0, 1fr))`,
-        gridTemplateRows: `repeat(${GRID_ROWS}, minmax(0, 1fr))`,
-        gap: "12px",
+        padding: "10px",
         overflow: "hidden",
         position: "relative",
       }}
       className={className}
     >
-      {children}
+      <div style={{ position: "relative", width: "100%", height: "100%" }}>
+        {children}
+      </div>
     </div>
   );
 };

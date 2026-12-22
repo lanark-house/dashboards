@@ -4,8 +4,8 @@ import { getEphemeralWidgetStore } from "@/lib/ephemeral/store";
 import { parseEphemeralWidget } from "@/lib/ephemeral/widget";
 
 /**
- * Ephemeral widgets are pushed by agents and rendered in the dynamic
- * bottom zone until they expire. GET lists the active (unexpired)
+ * Ephemeral widgets are pushed by agents and join the page
+ * composition until they expire. GET lists the active (unexpired)
  * widgets, POST validates and stores one (an existing id is
  * replaced), and DELETE removes one by id or all of them.
  */

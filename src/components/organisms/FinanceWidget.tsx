@@ -41,6 +41,8 @@ export const FinanceWidget: React.FC<{ size?: WidgetSize }> = ({ size = "medium"
     };
   }, []);
 
+  const compact = size === "small" || size === "medium";
+
   return (
     <StandardWidget
       title="Finance & Assets"
@@ -50,6 +52,20 @@ export const FinanceWidget: React.FC<{ size?: WidgetSize }> = ({ size = "medium"
       icon={<CloverIcon className="w-4 h-4 text-pastel-frog" />}
     >
       {data && (
+        compact ? (
+          <div className="flex items-center justify-between gap-2 p-1 overflow-hidden">
+            <span className="font-serif-display text-3xl font-semibold tabular-nums text-ink-primary">
+              ${data.portfolioValue.toLocaleString()}
+            </span>
+            <span
+              className={`shrink-0 font-sans text-sm font-medium tabular-nums ${
+                data.dayChange < 0 ? "text-pastel-rose-deep" : "text-pastel-frog-deep"
+              }`}
+            >
+              {formatSigned(data.dayChange)} ({formatSignedPercent(data.dayChangePercent)})
+            </span>
+          </div>
+        ) : (
         <div className="flex flex-col justify-between h-full gap-2 p-1">
           <div className="flex items-center justify-between">
             <div>
@@ -78,6 +94,7 @@ export const FinanceWidget: React.FC<{ size?: WidgetSize }> = ({ size = "medium"
             )}
           </div>
         </div>
+        )
       )}
     </StandardWidget>
   );
