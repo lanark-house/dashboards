@@ -5,6 +5,7 @@ import React from "react";
 import type { GridData } from "../../lib/home-assistant";
 import { conditionPlate } from "../../lib/grid/condition-plates";
 import { formatDayOfMonth } from "../../lib/grid/format";
+import { DashboardIcon } from "../atoms/DashboardIcon";
 import { GlassCard, GlassChip } from "./GlassCard";
 import { UnconfiguredState } from "./UnconfiguredState";
 
@@ -19,6 +20,10 @@ function round(value: number | null): string {
  * Each forecast tile is a chip of the card's own glass, carrying
  * its day of the month as a small calendar marker in its top-right
  * corner and its condition's Froggy plate at its base.
+ * When NOAA puts the aurora within reach of Airdrie (Kp 4+), a
+ * sky pill under the conditions line says so — active now, or a
+ * watch for tonight / tomorrow night; on quiet nights the card
+ * carries no aurora line at all.
  */
 export const WeatherCard: React.FC<{ data: GridData | null }> = ({ data }) => {
   return (
@@ -65,6 +70,14 @@ export const WeatherCard: React.FC<{ data: GridData | null }> = ({ data }) => {
             : `${data.weather.visibility} km`}
           {data.sunset ? ` · Sunset ${data.sunset}` : ""}
         </div>
+        {data.aurora ? (
+          <div className="mt-2">
+            <span className="grid-pill grid-pill--sky">
+              <DashboardIcon name="aurora" size="xs" />
+              {data.aurora.label}
+            </span>
+          </div>
+        ) : null}
         {data.weather.forecast.length > 0 && (
           <div className="mt-auto grid grid-cols-4 gap-2 pt-3">
             {data.weather.forecast.map((step) => (
