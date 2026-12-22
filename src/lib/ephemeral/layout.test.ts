@@ -55,9 +55,9 @@ describe("ephemeral widgets in the masonry composition", () => {
     );
     expect(placement).toBeDefined();
     expect(placement).toMatchObject({ col: 1, colSpan: 6, height: 2 });
-    // The 6-wide camera takes the gallery band's space: the comic
+    // The 6-wide camera takes the gallery band's space: the iframe
     // plate is the displaced tail item.
-    expect(result.displacedWidgetIds).toEqual(["comic-art"]);
+    expect(result.displacedWidgetIds).toEqual(["iframe"]);
     expect(result.overflowWidgetIds).toEqual([]);
     expect(result.complete).toBe(true);
     expectNoOverlaps(result.placements);
@@ -68,13 +68,13 @@ describe("ephemeral widgets in the masonry composition", () => {
 
   it("reclaims the ephemeral widget's space for the composition after expiry", () => {
     // After expiry the widget drops out of every read, so the page
-    // packs the plain composition again: the comic plate is back
+    // packs the plain composition again: the iframe plate is back
     // and the fill is complete without the camera.
     const result = packMasonry(resolveComposition(DEFAULT_COMPOSITION), {
       fillWidgetId: "photo-frame",
     });
     expect(
-      result.placements.find((p) => p.widgetId === "comic-art"),
+      result.placements.find((p) => p.widgetId === "iframe"),
     ).toBeDefined();
     expect(
       result.placements.find((p) => p.widgetId.startsWith("ephemeral-")),

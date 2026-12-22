@@ -338,7 +338,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       return null;
     }
     const Component = definition.component;
-    return <Component size={sizeForPlacement(placement)} />;
+    // Item props (the iframe widget's page, today) ride the
+    // placement from the composition item to the component.
+    return <Component size={sizeForPlacement(placement)} {...placement.props} />;
   };
 
   return (

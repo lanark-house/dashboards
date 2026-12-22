@@ -55,6 +55,12 @@ export interface CompositionItem {
   /** Height in frame units; defaults to the natural height of the
    * footprint matching `colSpan`. */
   height?: number;
+  /** Per-item configuration data for widgets that take any (the
+   * iframe widget's `src` and `title`). The widget's registry entry
+   * validates it at the swap gate; the render layer passes it to
+   * the component as props. Widgets that declare no props contract
+   * ignore it. */
+  props?: Record<string, unknown>;
 }
 
 /** A composition item with its height behaviour resolved from the
@@ -80,6 +86,9 @@ export interface MasonryPlacement {
    * natural height; that stretch is the fill mechanism. */
   height: number;
   absorber: boolean;
+  /** The composition item's configuration data, carried through
+   * packing so the render layer can hand it to the component. */
+  props?: Record<string, unknown>;
 }
 
 export interface MasonryResult {
