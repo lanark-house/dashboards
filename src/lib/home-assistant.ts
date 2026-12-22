@@ -9,7 +9,11 @@
 // does not answer, getHomeData returns null and the API routes report
 // the data as unavailable rather than inventing values.
 
-import { Agent } from "undici";
+// The fetch and the Agent both come from this undici package: a
+// dispatcher built by one undici major cannot drive a fetch backed by
+// another (the runtime's global fetch rejects it with
+// UND_ERR_INVALID_ARG), so the pair is never split.
+import { Agent, fetch as undiciFetch } from "undici";
 
 let tlsAgent: { servername: string; agent: Agent } | undefined;
 
@@ -90,7 +94,7 @@ export async function getHomeData(): Promise<HomeData | null> {
 
   let states: HaState[];
   try {
-    const response = await fetch(`${baseUrl.replace(/\/$/, "")}/api/states`, {
+    const response = await undiciFetch(`${baseUrl.replace(/\/$/, "")}/api/states`, {
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
