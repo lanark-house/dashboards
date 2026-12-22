@@ -19,6 +19,7 @@ import type { GridRect } from "../../lib/grid/types";
 import type { UrgentAlert } from "../../lib/alerts/store";
 import type { PhotoEntry } from "../../lib/photos/catalog";
 import { DEFAULT_LAYOUT } from "../../lib/widgets/config";
+import { ThemeProvider } from "../providers/ThemeProvider";
 
 interface PersonalData {
   weather: {
@@ -124,6 +125,7 @@ export const DashboardPage: React.FC = () => {
   };
 
   return (
+    <ThemeProvider weatherCondition={personalData?.weather.condition ?? null}>
     <main className="w-screen h-screen artistic-background flex items-center justify-center p-3 overflow-hidden">
       {/* 9:16 Portrait Viewport Container with inset picture frame matte border */}
       <div className="h-full aspect-[9/16] frame-matte bg-[#F5F2EB]/95 border border-[#2C3531]/20 rounded-3xl shadow-2xl overflow-hidden relative">
@@ -156,5 +158,6 @@ export const DashboardPage: React.FC = () => {
         </StandardFrame>
       </div>
     </main>
+    </ThemeProvider>
   );
 };
