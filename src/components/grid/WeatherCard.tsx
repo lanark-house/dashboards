@@ -3,6 +3,7 @@
 import React from "react";
 
 import type { GridData } from "../../lib/home-assistant";
+import { formatCalendarBadge } from "../../lib/grid/format";
 import { UnconfiguredState } from "./UnconfiguredState";
 
 /** The Froggy micro-badge per condition: a real plate from the
@@ -32,8 +33,14 @@ function round(value: number | null): string {
  * Row 2, left: the weather mirror. Current conditions from the
  * Airdrie forecast entity, the day's sunset in the clock's PM
  * casing, and the four-step daily forecast strip along the base.
+ * A tear-off calendar badge (month over day of the month, read
+ * from the feed's fetch instant) sits beside the condition badge.
  */
-export const WeatherCard: React.FC<{ data: GridData | null }> = ({ data }) => (
+export const WeatherCard: React.FC<{ data: GridData | null }> = ({ data }) => {
+  const calendar = data
+    ? formatCalendarBadge(new Date(data.fetchedAt))
+    : null;
+  return (
   <section
     className="froggy-glass-card flex flex-col"
     style={{ gridColumn: "1 / span 6", gridRow: 2 }}
@@ -60,14 +67,29 @@ export const WeatherCard: React.FC<{ data: GridData | null }> = ({ data }) => (
               </span>
             </div>
           </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={CONDITION_BADGES[data.weather.condition] ?? FALLBACK_BADGE}
-            alt=""
-            width={60}
-            height={60}
-            className="h-[60px] w-[60px] rounded-[var(--inner-radius)] object-cover"
-          />
+          <div className="flex items-start gap-2">
+            {calendar ? (
+              <div
+                className="flex h-[60px] w-[46px] flex-col items-center overflow-hidden rounded-[var(--inner-radius)] bg-white/10"
+                aria-label={`${calendar.month} ${calendar.day}`}
+              >
+                <div className="w-full bg-white/15 py-[3px] text-center text-[10px] font-bold uppercase tracking-[0.14em]">
+                  {calendar.month}
+                </div>
+                <div className="flex flex-1 items-center text-[26px] font-semibold leading-none tabular-nums">
+                  {calendar.day}
+                </div>
+              </div>
+            ) : null}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={CONDITION_BADGES[data.weather.condition] ?? FALLBACK_BADGE}
+              alt=""
+              width={60}
+              height={60}
+              className="h-[60px] w-[60px] rounded-[var(--inner-radius)] object-cover"
+            />
+          </div>
         </div>
         <div className="mt-2 text-[15px] text-[var(--grid-ink-muted)]">
           Wind {round(data.weather.windSpeed)} km/h · Humidity{" "}
@@ -100,4 +122,5 @@ export const WeatherCard: React.FC<{ data: GridData | null }> = ({ data }) => (
       </>
     )}
   </section>
-);
+  );
+};

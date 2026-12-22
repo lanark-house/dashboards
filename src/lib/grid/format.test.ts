@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  formatCalendarBadge,
   formatClock,
   formatDayShort,
   formatTimePM,
@@ -18,6 +19,16 @@ describe("formatClock", () => {
     expect(formatClock(NIGHT)).toEqual({
       time: "11:35 PM",
       date: "MON, DEC 21",
+    });
+  });
+});
+
+describe("formatCalendarBadge", () => {
+  it("renders the Edmonton month and day of the month", () => {
+    expect(formatCalendarBadge(NIGHT)).toEqual({ month: "DEC", day: "21" });
+    expect(formatCalendarBadge(new Date("2026-12-22T20:00:00.000Z"))).toEqual({
+      month: "DEC",
+      day: "22",
     });
   });
 });
