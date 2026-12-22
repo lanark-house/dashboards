@@ -86,7 +86,11 @@ describe("validateComposition (the swap gate)", () => {
   });
 
   it("accepts an iframe item whose props carry an https page", () => {
-    const swapped = DEFAULT_COMPOSITION.map((item) =>
+    // Widening the comics plate to full width takes the whole
+    // bottom band, so the trailing status card leaves the swap.
+    const swapped = DEFAULT_COMPOSITION.filter(
+      (item) => item.widgetId !== "life-work-status",
+    ).map((item) =>
       item.widgetId === "iframe"
         ? {
             widgetId: "iframe",
