@@ -6,9 +6,8 @@ metadata:
   labels:
     app.kubernetes.io/name: dashboards
 data:
-  # Home Assistant is reached through its HTTPS edge address; the edge
-  # terminates TLS and proxies to the instance.
-  HOME_ASSISTANT_URL: "https://assistant.sparksis.com"
+  # Home Assistant's private address on the house network, over HTTPS.
+  HOME_ASSISTANT_URL: "https://assistant.lanark.house"
   # The alert store persists to this JSON file when the variable is set.
   # The path is container-local, so stored alerts last for the pod's
   # lifetime; the store starts empty when the file is absent.
