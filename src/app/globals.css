@@ -81,6 +81,27 @@
   );
   --ink-glass: #18262E;
   --ink-glass-muted: #55605A;
+  /* Fallback fill for glass surfaces when backdrop-filter is
+     unavailable: the slate backdrop's deep stop, near-opaque. */
+  --glass-surface-fallback: rgba(58, 78, 99, 0.94);
+
+  /* Information grid: density tokens for the 1080x1920 frame at
+     32" (about 69 PPI — pixels are large, so spacing, radii and
+     padding stay tight), the slate backdrop the grid renders on,
+     its flipped ink pair, and the amendment's pill palette. */
+  --frame-padding: 10px;
+  --grid-gap: 10px;
+  --card-radius: 16px;
+  --inner-radius: 10px;
+  --card-pad: 10px 14px;
+  --grid-backdrop: linear-gradient(155deg, #232B35 0%, #3A4E63 100%);
+  --grid-ink: #F4F8FB;
+  --grid-ink-muted: #B7C7D1;
+  --grid-pill-frog: #B8E6C8;
+  --grid-pill-sky: #C7E4FA;
+  --grid-pill-lavender: #DCD6F7;
+  --grid-pill-caution: #FAD2C0;
+  --grid-pill-alert: #F7C6D0;
 
   /* Urgent alert severity washes, mixed once here so components
      bind a token instead of mixing their own. */
@@ -267,26 +288,34 @@ body {
     box-shadow: var(--shadow-card);
   }
 
-  /* The frosted glass fill for hero and media surfaces. Over dark
-     themes the fill steps down to the snow glass and the ink flips
-     to the twilight pair. */
+  /* Flat frosted glass: the snow fill and heavier blur over dark
+     backdrops, with the 1px inset edge and no rim. The utility
+     surface for the grid's non-showcase rows. */
   .glass-panel {
-    background: var(--glass-surface-light);
-    -webkit-backdrop-filter: blur(var(--glass-blur-light)) saturate(120%);
-    backdrop-filter: blur(var(--glass-blur-light)) saturate(120%);
+    background: var(--glass-surface-snow);
+    -webkit-backdrop-filter: blur(var(--glass-blur-snow)) saturate(120%);
+    backdrop-filter: blur(var(--glass-blur-snow)) saturate(120%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
     color: var(--ink-glass);
   }
 
-  /* A glass card with the diagonal pastel rim: the rim gradient is
-     masked to a 1.5px border so the rose and gold meet along the
-     diagonal without flattening the glass. */
+  /* A glass card with the diagonal pastel rim (Diagonal Pastel Rim
+     Amendment): the snow fill and 18px blur, the density radius and
+     padding, and the rim gradient masked to a 1.5px border so the
+     rose and gold meet along the diagonal without flattening the
+     glass. The ::before background is declared twice — plain rgba
+     first, then the color-mix form — so engines without color-mix
+     fall back cleanly. */
   .froggy-glass-card {
     position: relative;
-    background: var(--glass-surface-light);
-    -webkit-backdrop-filter: blur(var(--glass-blur-light)) saturate(120%);
-    backdrop-filter: blur(var(--glass-blur-light)) saturate(120%);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-glass);
+    background: var(--glass-surface-snow);
+    -webkit-backdrop-filter: blur(18px) saturate(120%);
+    backdrop-filter: blur(18px) saturate(120%);
+    border-radius: var(--card-radius);
+    padding: var(--card-pad);
+    box-shadow:
+      0 12px 32px -16px rgba(16, 26, 36, 0.45),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.12);
     color: var(--ink-glass);
   }
 
@@ -297,7 +326,20 @@ body {
     z-index: 1;
     border-radius: inherit;
     padding: 1.5px;
-    background: var(--glass-rim-mask);
+    background: linear-gradient(
+      135deg,
+      rgba(247, 198, 208, 0.88) 0%,
+      rgba(255, 255, 255, 0.18) 38%,
+      rgba(255, 255, 255, 0.10) 62%,
+      rgba(253, 230, 168, 0.88) 100%
+    );
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--rim-critical-alert) 88%, transparent) 0%,
+      rgba(255, 255, 255, 0.18) 38%,
+      rgba(255, 255, 255, 0.10) 62%,
+      color-mix(in srgb, var(--rim-daylight-sun) 88%, transparent) 100%
+    );
     -webkit-mask:
       linear-gradient(#fff 0 0) content-box,
       linear-gradient(#fff 0 0);
@@ -309,6 +351,15 @@ body {
     pointer-events: none;
   }
 
+  /* Glass without backdrop-filter: a near-opaque slate fill keeps
+     the twilight ink pair legible. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-panel,
+    .froggy-glass-card {
+      background: var(--glass-surface-fallback);
+    }
+  }
+
   /* An art plate's mat bevel: plate shadow plus an inset hairline
      and a soft top bevel inside the plate edge. */
   .plate-mat {
@@ -318,19 +369,6 @@ body {
       inset 0 1px 0 rgb(255 255 255 / 0.35),
       inset 0 -1px 0 rgb(44 53 49 / 0.06);
   }
-}
-
-/* Dark themes: glass over twilight backdrops uses the snow fill,
-   the heavier blur, and the flipped ink pair. */
-:root[data-weather="storm"] .glass-panel,
-:root[data-weather="night"] .glass-panel,
-:root[data-dark="true"] .glass-panel,
-:root[data-weather="storm"] .froggy-glass-card,
-:root[data-weather="night"] .froggy-glass-card,
-:root[data-dark="true"] .froggy-glass-card {
-  background: var(--glass-surface-snow);
-  -webkit-backdrop-filter: blur(var(--glass-blur-snow)) saturate(120%);
-  backdrop-filter: blur(var(--glass-blur-snow)) saturate(120%);
 }
 
 .font-serif-display {
@@ -379,6 +417,130 @@ body {
 
 .froggy-hero-bob {
   animation: froggy-hero-bob 1.2s ease-in-out infinite alternate;
+}
+
+/* ——— Information grid ———
+   The rendered dashboard: a fixed 12-column, 6-row grid locked to
+   the 1080x1920 frame. Rows are 90 / 310 / 360 / 370 / 580 / 140px;
+   with 10px padding and 10px gaps they account for every pixel of
+   the 1920px height. No scrollbars, no reflow. */
+.dashboard-grid {
+  /* The grid's glass always sits over the twilight slate, so the
+     glass ink pair is the flipped twilight pair throughout. */
+  --ink-glass: #F4F8FB;
+  --ink-glass-muted: #B7C7D1;
+  width: 1080px;
+  height: 1920px;
+  padding: var(--frame-padding);
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-template-rows: 90px 310px 360px 370px 580px 140px;
+  gap: var(--grid-gap);
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--grid-backdrop);
+  color: var(--grid-ink);
+}
+
+/* Flat frosted card for the grid's utility rows: snow glass and
+   the 1px inset edge, at the density radius and padding. */
+.grid-card {
+  border-radius: var(--card-radius);
+  padding: var(--card-pad);
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Status pills on the grid: the amendment palette, dark ink on
+   pastel. Tones are routine states; caution and alert are reserved
+   for genuine warnings. */
+.grid-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: var(--radius-pill);
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: #18262E;
+}
+.grid-pill--frog { background: var(--grid-pill-frog); }
+.grid-pill--sky { background: var(--grid-pill-sky); }
+.grid-pill--lavender { background: var(--grid-pill-lavender); }
+.grid-pill--caution { background: var(--grid-pill-caution); }
+.grid-pill--alert { background: var(--grid-pill-alert); }
+.grid-pill--muted {
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  color: var(--grid-ink);
+}
+
+/* The honest empty state for a grid slot with no source wired:
+   a calm lavender block with the resting frog. Never a fabricated
+   value, never an error colour. */
+.grid-unconfigured {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+  border-radius: var(--inner-radius);
+  background: color-mix(in srgb, var(--grid-pill-lavender) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--grid-pill-lavender) 32%, transparent);
+  color: var(--grid-pill-lavender);
+  text-align: center;
+  padding: 10px;
+}
+
+/* Camera tiles: dark frosted frames, stills cover-filled, with a
+   corner scrim carrying the name and status. */
+.camera-tile {
+  position: relative;
+  border-radius: var(--inner-radius);
+  overflow: hidden;
+  background: rgba(13, 18, 25, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  min-height: 0;
+}
+.camera-tile img.camera-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.camera-tile .camera-scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 10px 7px;
+  background: linear-gradient(to top, rgba(10, 15, 21, 0.78), transparent);
+  color: var(--grid-ink);
+}
+
+/* Fixed-box adaptive mat for the comics embed: the framed page is
+   rendered at a fixed viewport and scaled into this box, so it
+   never scrolls internally or pushes the grid around. */
+.comic-mat {
+  flex: 1;
+  min-height: 0;
+  border-radius: var(--inner-radius);
+  background: rgba(15, 21, 29, 0.45);
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {
