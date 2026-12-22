@@ -34,3 +34,7 @@ hero-snow-watercolor.jpg, hero-rain-watercolor.jpg, hero-night-watercolor.jpg, h
 | icon-chronos.jpg | Chronos the cat |
 
 Still missing if wanted: a plain sunny/clear-day hero (the original pack's Weather Frog covers it), and a sunset tile to pair with icon-sunrise.jpg (the pack's Sunset Timer covers it).
+
+## Normalized WebP set (`webp/`)
+
+Produced by `normalize.py` (alongside this README in the goal files). Icons: card cropped away, baked-in label stripped, card white flood-keyed to transparency, artwork fitted into a common 864px content box centred on a 1024x1024 transparent canvas — so an icon sits on whatever themed surface the widget provides, with identical size and padding across the set. Heroes: uniform 1152x864 (square watercolours centre-cropped to 4:3), paper background kept — they are scenes, not logos. 21 files, ~1.6 MB total vs ~11 MB of source JPEGs.
