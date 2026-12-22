@@ -16,7 +16,7 @@ type Story = StoryObj<typeof Sparkline>;
 export const Default: Story = {
   args: {
     data: [10, 15, 8, 22, 18, 25, 30, 28, 35],
-    color: '#10b981',
+    color: 'var(--pastel-frog)',
     height: 36,
   },
 };

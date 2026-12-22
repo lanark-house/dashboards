@@ -28,11 +28,33 @@
   --ink-primary: #2C3531;
   --ink-muted: #55605A;
   --pastel-frog: #A8C3A0;
+  --pastel-frog-deep: #5C6F5D;
   --pastel-sun: #F2D492;
   --pastel-sky: #A9C7DE;
   --pastel-lavender: #C5B8E3;
   --pastel-peach: #F4C6A5;
   --pastel-rose: #EFB7C4;
+  --pastel-rose-deep: #AE5468;
+  --pastel-terracotta: #C86D51;
+  --pastel-terracotta-deep: #A85038;
+}
+
+@theme inline {
+  --color-surface-canvas: var(--surface-canvas);
+  --color-surface-card: var(--surface-card);
+  --color-surface-border: var(--surface-border);
+  --color-ink-primary: var(--ink-primary);
+  --color-ink-muted: var(--ink-muted);
+  --color-pastel-frog: var(--pastel-frog);
+  --color-pastel-frog-deep: var(--pastel-frog-deep);
+  --color-pastel-sun: var(--pastel-sun);
+  --color-pastel-sky: var(--pastel-sky);
+  --color-pastel-lavender: var(--pastel-lavender);
+  --color-pastel-peach: var(--pastel-peach);
+  --color-pastel-rose: var(--pastel-rose);
+  --color-pastel-rose-deep: var(--pastel-rose-deep);
+  --color-pastel-terracotta: var(--pastel-terracotta);
+  --color-pastel-terracotta-deep: var(--pastel-terracotta-deep);
 }
 
 :root[data-season="spring"] {
@@ -99,11 +121,15 @@
   --ink-primary: #F5F2EB;
   --ink-muted: #C3CBC6;
   --pastel-frog: #7FA374;
+  --pastel-frog-deep: #A9C6A2;
   --pastel-sun: #C9A44E;
   --pastel-sky: #6E93B3;
   --pastel-lavender: #9383BC;
   --pastel-peach: #C98F66;
   --pastel-rose: #C48397;
+  --pastel-rose-deep: #DFA0B0;
+  --pastel-terracotta: #D98A6D;
+  --pastel-terracotta-deep: #E2A184;
 }
 
 body {

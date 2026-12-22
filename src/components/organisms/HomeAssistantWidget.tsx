@@ -59,7 +59,7 @@ export const HomeAssistantWidget: React.FC<{ size?: WidgetSize }> = ({
           <div className="flex items-start justify-between">
             <div>
               <Typography variant="caption">Home Temperature</Typography>
-              <div className="font-serif-display text-4xl font-semibold text-[#2C3531] mt-0.5">
+              <div className="font-serif-display text-4xl font-semibold tabular-nums text-[#2C3531] mt-0.5">
                 {formatTemp(data.homeTemperature)}
               </div>
               {data.climate && (

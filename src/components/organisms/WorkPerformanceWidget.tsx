@@ -38,8 +38,8 @@ export const WorkPerformanceWidget: React.FC<{ size?: WidgetSize }> = ({
         <div className="flex items-center justify-between h-full px-2 gap-4">
           <div>
             <span className="font-sans text-xs uppercase text-[#7A8B7B] font-semibold">Open Pull Requests</span>
-            <div className="font-serif-display text-2xl font-semibold text-[#2C3531]">{data.openPRs} Active</div>
-            <span className="font-sans text-xs text-[#5C6F5D] font-medium">CI Build {data.ciSuccessRate}%</span>
+            <div className="font-serif-display text-2xl font-semibold tabular-nums text-[#2C3531]">{data.openPRs} Active</div>
+            <span className="font-sans text-xs tabular-nums text-[#5C6F5D] font-medium">CI Build {data.ciSuccessRate}%</span>
           </div>
 
           <div className="flex items-center gap-6">
@@ -48,7 +48,7 @@ export const WorkPerformanceWidget: React.FC<{ size?: WidgetSize }> = ({
               <div className="font-sans text-xs text-[#7A8B7B] mt-1">{data.commitsToday} commits pushed</div>
             </div>
 
-            <div className="flex items-center gap-3 text-xs text-[#2C3531] bg-[#F5F2EB]/90 px-3 py-1.5 rounded-xl border border-[#7A8B7B]/20">
+            <div className="flex items-center gap-3 text-xs tabular-nums text-[#2C3531] bg-[#F5F2EB]/90 px-3 py-1.5 rounded-xl border border-[#7A8B7B]/20">
               <span>CPU: <strong className="text-[#5C6F5D]">{data.serverHealth.cpuUsage}%</strong></span>
               <span>RAM: <strong className="text-[#C86D51]">{data.serverHealth.memoryUsage}%</strong></span>
             </div>

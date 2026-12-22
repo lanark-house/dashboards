@@ -38,7 +38,7 @@ export const FinanceWidget: React.FC<{ size?: WidgetSize }> = ({ size = "medium"
               <span className="font-sans text-xs uppercase text-[#7A8B7B] font-semibold tracking-wider">
                 Portfolio Net
               </span>
-              <div className="font-serif-display text-3xl font-semibold text-[#2C3531]">
+              <div className="font-serif-display text-3xl font-semibold tabular-nums text-[#2C3531]">
                 ${data.portfolioValue.toLocaleString()}
               </div>
             </div>
@@ -55,7 +55,7 @@ export const FinanceWidget: React.FC<{ size?: WidgetSize }> = ({ size = "medium"
             />
             {data.sparkline && (
               <div className="w-1/2">
-                <Sparkline data={data.sparkline} color="#7A8B7B" height={32} />
+                <Sparkline data={data.sparkline} color="var(--pastel-frog)" height={32} />
               </div>
             )}
           </div>

@@ -1,6 +1,7 @@
 import React from "react";
 import { Spinner } from "../atoms/Spinner";
 import { CloverIcon } from "../atoms/CloverIcon";
+import { DegradedPlaceholder } from "../atoms/DegradedPlaceholder";
 
 export type WidgetSize = "small" | "medium" | "large" | "xlarge";
 
@@ -17,6 +18,9 @@ interface StandardWidgetProps {
   colStart?: number;
   rowStart?: number;
   loading?: boolean;
+  /** When true, the body renders the degraded placeholder instead of
+   * children: the widget's data is missing or offline. */
+  degraded?: boolean;
   icon?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
@@ -37,6 +41,7 @@ export const StandardWidget: React.FC<StandardWidgetProps> = ({
   colStart,
   rowStart,
   loading = false,
+  degraded = false,
   icon,
   children,
   className = "",
@@ -58,14 +63,14 @@ export const StandardWidget: React.FC<StandardWidgetProps> = ({
     <div
       style={{
         ...placementStyle,
-        backgroundColor: "rgba(255, 255, 255, 0.65)",
-        border: "1px solid rgba(122, 139, 123, 0.25)",
+        backgroundColor: "color-mix(in srgb, var(--surface-card) 65%, transparent)",
+        border: "1px solid var(--surface-border)",
         borderRadius: "1rem",
         padding: "1rem",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        boxShadow: "0 4px 15px -2px rgba(44, 53, 49, 0.05)",
+        boxShadow: "0 4px 15px -2px rgb(0 0 0 / 0.06)",
         backdropFilter: "blur(6px)",
         overflow: "hidden",
         position: "relative",
@@ -78,19 +83,19 @@ export const StandardWidget: React.FC<StandardWidgetProps> = ({
           alignItems: "center",
           justifyContent: "space-between",
           paddingBottom: "0.5rem",
-          borderBottom: "1px stroke rgba(122, 139, 123, 0.2)",
+          borderBottom: "1px solid var(--surface-border)",
           marginBottom: "0.5rem",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          {icon ? icon : <CloverIcon className="w-4 h-4 text-[#8EA483]" />}
+          {icon ? icon : <CloverIcon className="w-4 h-4 text-pastel-frog" />}
           <h3
-            className="font-serif-display text-sm tracking-widest text-[#2C3531] uppercase font-semibold"
+            className="font-serif-display text-sm tracking-widest text-ink-primary uppercase font-semibold"
           >
             {title}
           </h3>
         </div>
-        {loading && <Spinner className="w-4 h-4 text-[#C86D51]" />}
+        {loading && <Spinner className="w-4 h-4 text-pastel-terracotta" />}
       </div>
 
       <div
@@ -104,10 +109,12 @@ export const StandardWidget: React.FC<StandardWidgetProps> = ({
       >
         {loading ? (
           <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            <div style={{ height: "1rem", backgroundColor: "rgba(122, 139, 123, 0.15)", borderRadius: "0.25rem", width: "75%" }} />
-            <div style={{ height: "1.75rem", backgroundColor: "rgba(122, 139, 123, 0.15)", borderRadius: "0.25rem", width: "50%" }} />
-            <div style={{ height: "0.75rem", backgroundColor: "rgba(122, 139, 123, 0.15)", borderRadius: "0.25rem", width: "80%" }} />
+            <div style={{ height: "1rem", backgroundColor: "color-mix(in srgb, var(--ink-muted) 15%, transparent)", borderRadius: "0.25rem", width: "75%" }} />
+            <div style={{ height: "1.75rem", backgroundColor: "color-mix(in srgb, var(--ink-muted) 15%, transparent)", borderRadius: "0.25rem", width: "50%" }} />
+            <div style={{ height: "0.75rem", backgroundColor: "color-mix(in srgb, var(--ink-muted) 15%, transparent)", borderRadius: "0.25rem", width: "80%" }} />
           </div>
+        ) : degraded ? (
+          <DegradedPlaceholder className="flex-1" />
         ) : (
           children
         )}

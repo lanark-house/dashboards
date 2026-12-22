@@ -23,7 +23,7 @@ export const WeatherFrogHeader: React.FC<WeatherFrogProps> = ({ condition, temp,
           </span>
         </div>
         <div className="flex items-baseline gap-3">
-          <span className="font-serif-display text-5xl font-semibold text-[#2C3531]">
+          <span className="font-serif-display text-5xl font-semibold tabular-nums text-[#2C3531]">
             {temp === null ? "—" : `${temp}°C`}
           </span>
           <span className="font-serif-display text-2xl text-[#C86D51]">

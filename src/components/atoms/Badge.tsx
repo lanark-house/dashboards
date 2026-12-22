@@ -12,10 +12,10 @@ export const Badge: React.FC<BadgeProps> = ({
   className = "",
 }) => {
   const styles = {
-    success: "bg-[#7A8B7B]/15 text-[#5C6F5D] border-[#7A8B7B]/30",
-    warning: "bg-[#C86D51]/15 text-[#A85038] border-[#C86D51]/30",
-    error: "bg-rose-500/15 text-rose-700 border-rose-400/30",
-    neutral: "bg-[#2C3531]/10 text-[#2C3531] border-[#2C3531]/20",
+    success: "bg-pastel-frog/15 text-pastel-frog-deep border-pastel-frog/30",
+    warning: "bg-pastel-terracotta/15 text-pastel-terracotta-deep border-pastel-terracotta/30",
+    error: "bg-pastel-rose/20 text-pastel-rose-deep border-pastel-rose/40",
+    neutral: "bg-ink-primary/10 text-ink-primary border-ink-primary/20",
   };
 
   return (

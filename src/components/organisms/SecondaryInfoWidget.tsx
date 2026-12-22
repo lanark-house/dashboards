@@ -60,14 +60,14 @@ export const SecondaryInfoWidget: React.FC = () => {
           <CloverIcon className="w-4 h-4 text-[#8EA483]" />
         </div>
         <div>
-          <div className="font-serif-display text-4xl text-[#C86D51] font-semibold">
+          <div className="font-serif-display text-4xl text-[#C86D51] font-semibold tabular-nums">
             {data.weather.temp}°
           </div>
           <div className="font-sans text-xs text-[#2C3531] font-medium mt-0.5">
             {data.weather.condition}
           </div>
         </div>
-        <div className="font-sans text-[11px] text-[#7A8B7B] border-t border-[#7A8B7B]/20 pt-1.5 flex justify-between">
+        <div className="font-sans text-[11px] tabular-nums text-[#7A8B7B] border-t border-[#7A8B7B]/20 pt-1.5 flex justify-between">
           <span>High: {data.weather.high}°</span>
           <span>Low: {data.weather.low}°</span>
         </div>
