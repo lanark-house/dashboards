@@ -44,6 +44,7 @@ export type DashboardIconName =
   | "air"
   | "hacker-news"
   | "sun"
+  | "aurora"
   | "art";
 
 const STROKE_GLYPHS: Record<
@@ -107,6 +108,14 @@ const STROKE_GLYPHS: Record<
     <>
       <circle cx="12" cy="12" r="3.4" />
       <path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6" />
+    </>
+  ),
+  aurora: (
+    <>
+      <path d="M3 15c2.5-2.2 5-2.2 7.5 0s5 2.2 7.5 0 2.8-1.8 3.5-1.2" />
+      <path d="M3 19c2.5-2.2 5-2.2 7.5 0s5 2.2 7.5 0 2.8-1.8 3.5-1.2" />
+      <path d="M17.5 3.5c.2 1.6.8 2.4 2.3 2.8-1.5.4-2.1 1.2-2.3 2.8-.2-1.6-.8-2.4-2.3-2.8 1.5-.4 2.1-1.2 2.3-2.8Z" />
+      <circle cx="6.5" cy="6" r="0.7" fill="currentColor" stroke="none" />
     </>
   ),
   art: (

@@ -11,6 +11,7 @@ import { HeroArtPlate } from "../../components/organisms/HeroArtPlate";
 import { HackerNewsWidget } from "../../components/organisms/HackerNewsWidget";
 import { HomeAssistantWidget } from "../../components/organisms/HomeAssistantWidget";
 import { AirQualityWidget } from "../../components/organisms/AirQualityWidget";
+import { NorthernLightsWidget } from "../../components/organisms/NorthernLightsWidget";
 import { OfficeTempWidget } from "../../components/organisms/OfficeTempWidget";
 import { PhotoFrameWidget } from "../../components/organisms/PhotoFrameWidget";
 import { SunPositionWidget } from "../../components/organisms/SunPositionWidget";
@@ -233,6 +234,16 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
     heightBehaviour: "natural",
     persistence: "persistent",
     refreshIntervalMs: 60_000,
+  "northern-lights": define({
+    widgetId: "northern-lights",
+    component: NorthernLightsWidget,
+    footprints: [
+      { colSpan: 2, height: 2, minHeight: 1.1, maxHeight: 2 },
+      { colSpan: 3, height: 2 },
+    ],
+    heightBehaviour: "natural",
+    persistence: "persistent",
+    refreshIntervalMs: 300_000,
     fallback: "degraded-placeholder",
   }),
   "office-temp": define({
