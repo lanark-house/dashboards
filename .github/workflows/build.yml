@@ -121,7 +121,9 @@ jobs:
           file: Containerfile
           platforms: ${{ matrix.platform }}
           push: true
-          tags: ghcr.io/lanark-house/dashboards-app:sha-${{ github.sha }}-${{ matrix.arch }}
+          tags: |
+            ghcr.io/lanark-house/dashboards-app:${{ matrix.arch }}
+            ghcr.io/lanark-house/dashboards-app:sha-${{ github.sha }}-${{ matrix.arch }}
           provenance: true
           sbom: true
           cache-from: type=gha,scope=app-${{ matrix.arch }}
