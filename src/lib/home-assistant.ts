@@ -1,9 +1,27 @@
 // Server-side Home Assistant access. The base URL and a long-lived
 // access token come from the environment (HOME_ASSISTANT_URL and
-// HOME_ASSISTANT_TOKEN); no credential is committed. When either is
-// unset, or Home Assistant does not answer, getHomeData returns null
-// and the API routes report the data as unavailable rather than
-// inventing values.
+// HOME_ASSISTANT_TOKEN); no credential is committed. When
+// HOME_ASSISTANT_TLS_SERVERNAME is set, the Home Assistant certificate
+// is verified against that name instead of the base URL's host, for
+// endpoints whose certificate carries a different identity than the
+// address used to reach them; certificate verification itself stays
+// on. When either credential variable is unset, or Home Assistant
+// does not answer, getHomeData returns null and the API routes report
+// the data as unavailable rather than inventing values.
+
+import { Agent } from "undici";
+
+let tlsAgent: { servername: string; agent: Agent } | undefined;
+
+function getTlsAgent(servername: string): Agent {
+  if (!tlsAgent || tlsAgent.servername !== servername) {
+    tlsAgent = {
+      servername,
+      agent: new Agent({ connect: { servername } }),
+    };
+  }
+  return tlsAgent.agent;
+}
 
 interface HaState {
   entity_id: string;
@@ -67,6 +85,9 @@ export async function getHomeData(): Promise<HomeData | null> {
   const token = process.env.HOME_ASSISTANT_TOKEN;
   if (!baseUrl || !token) return null;
 
+  const tlsServername = process.env.HOME_ASSISTANT_TLS_SERVERNAME;
+  const dispatcher = tlsServername ? getTlsAgent(tlsServername) : undefined;
+
   let states: HaState[];
   try {
     const response = await fetch(`${baseUrl.replace(/\/$/, "")}/api/states`, {
@@ -75,6 +96,7 @@ export async function getHomeData(): Promise<HomeData | null> {
         "Content-Type": "application/json",
       },
       signal: AbortSignal.timeout(5000),
+      ...(dispatcher ? { dispatcher } : {}),
     });
     if (!response.ok) return null;
     states = (await response.json()) as HaState[];
