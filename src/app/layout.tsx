@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { BuildRefresher } from "@/components/atoms/BuildRefresher";
+import { getBuildId } from "@/lib/build-info";
 import "./globals.css";
 
 const cormorant = localFont({
@@ -30,9 +32,11 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const buildId = getBuildId();
   return (
     <html lang="en" className={`${cormorant.variable} ${playfair.variable} ${jakarta.variable}`}>
       <body className="antialiased bg-surface-canvas text-ink-primary font-sans select-none overflow-hidden min-h-screen">
+        {buildId !== null && <BuildRefresher buildId={buildId} />}
         {children}
       </body>
     </html>
