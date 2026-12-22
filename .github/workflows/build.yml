@@ -87,14 +87,23 @@ jobs:
           path: output/disk.raw.xz
           retention-days: 7
 
+  # Each architecture builds on a native runner and pushes a per-arch tag;
+  # app-manifest joins them into the multi-arch tags. No leg is emulated:
+  # Node under QEMU segfaults at the end of the app build (exit 139).
   app:
-    runs-on: ubuntu-26.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            platform: linux/amd64
+            runner: ubuntu-26.04
+          - arch: arm64
+            platform: linux/arm64
+            runner: ubuntu-26.04-arm
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
-        with:
-          platforms: amd64
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
@@ -105,17 +114,36 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push the app image
+      - name: Build and push the app image (${{ matrix.arch }})
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           file: Containerfile
-          platforms: linux/amd64,linux/arm64
+          platforms: ${{ matrix.platform }}
           push: true
-          tags: |
-            ghcr.io/lanark-house/dashboards-app:latest
-            ghcr.io/lanark-house/dashboards-app:sha-${{ github.sha }}
+          tags: ghcr.io/lanark-house/dashboards-app:sha-${{ github.sha }}-${{ matrix.arch }}
           provenance: true
           sbom: true
-          cache-from: type=gha,scope=app
-          cache-to: type=gha,mode=max,scope=app
+          cache-from: type=gha,scope=app-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=app-${{ matrix.arch }}
+
+  app-manifest:
+    needs: app
+    runs-on: ubuntu-26.04-arm
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish the multi-arch manifest
+        run: |
+          docker buildx imagetools create \
+            -t ghcr.io/lanark-house/dashboards-app:latest \
+            -t ghcr.io/lanark-house/dashboards-app:sha-${{ github.sha }} \
+            ghcr.io/lanark-house/dashboards-app:sha-${{ github.sha }}-amd64 \
+            ghcr.io/lanark-house/dashboards-app:sha-${{ github.sha }}-arm64
