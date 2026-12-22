@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
 
 /**
- * No work-performance source is wired: nothing in this deployment
- * reads GitLab, CI, or host metrics. The endpoint reports
- * unavailable — the shape the home-assistant route uses for the
- * same situation — and the widget rests on its degraded placard
- * rather than presenting invented vitals as live.
+ * No live source is wired for work performance: there is no
+ * GitLab/SigNoz integration behind this route yet. GET answers
+ * unavailable with null data — the widget degrades calmly on null
+ * rather than presenting invented numbers as live telemetry.
  */
 export async function GET() {
   return NextResponse.json({
