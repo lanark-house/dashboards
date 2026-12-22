@@ -1,5 +1,5 @@
-import { DashboardPage } from "@/components/layout/DashboardPage";
+import { InformationGrid } from "@/components/grid/InformationGrid";
 
 export default function Home() {
-  return <DashboardPage />;
+  return <InformationGrid />;
 }
