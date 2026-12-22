@@ -102,6 +102,7 @@ export function packMasonry(
       top: position.top,
       height: item.height,
       absorber: false,
+      props: item.props,
     });
     raise(position.col, item.colSpan, position.top + item.height);
   }
@@ -126,6 +127,7 @@ export function packMasonry(
       top: position.top,
       height: available,
       absorber: true,
+      props: item.props,
     });
     raise(position.col, item.colSpan, flowHeight);
   }

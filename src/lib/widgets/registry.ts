@@ -3,6 +3,8 @@ import type { ComponentType } from "react";
 import { ClockDivider } from "../../components/templates/ClockDivider";
 import { ArtCarouselWidget } from "../../components/organisms/ArtCarouselWidget";
 import { ComicArtCarouselWidget } from "../../components/organisms/ComicArtCarouselWidget";
+import { IframeWidget } from "../../components/organisms/IframeWidget";
+import { validateIframeProps } from "./iframe";
 import { EphemeralAgentWidget } from "../../components/organisms/EphemeralAgentWidget";
 import { FinanceWidget } from "../../components/organisms/FinanceWidget";
 import { HeroArtPlate } from "../../components/organisms/HeroArtPlate";
@@ -40,6 +42,13 @@ export interface WidgetDefinition {
    * self-contained (clock, carousels). */
   refreshIntervalMs: number | null;
   fallback: WidgetFallback;
+  /** Swap-gate check for a composition item's `props`, for widgets
+   * whose content is configuration (the iframe widget's page).
+   * Returns one error per problem; absent for widgets that take no
+   * item props. */
+  validateProps?: (
+    props: Record<string, unknown> | undefined,
+  ) => string[];
 }
 
 const define = (definition: WidgetDefinition): WidgetDefinition => definition;
@@ -161,6 +170,24 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
     persistence: "persistent",
     refreshIntervalMs: null,
     fallback: "hide",
+  }),
+  // A general-purpose embedded page. The page itself is item
+  // configuration — props carry an https `src` and a `title` — so
+  // one registration serves any embeddable page; the default
+  // composition points it at xkcd.
+  iframe: define({
+    widgetId: "iframe",
+    component: IframeWidget,
+    footprints: [
+      { colSpan: 3, height: 2.1, minHeight: 1.8, maxHeight: 2.4 },
+      { colSpan: 2, height: 2 },
+      { colSpan: 6, height: 2 },
+    ],
+    heightBehaviour: "natural",
+    persistence: "persistent",
+    refreshIntervalMs: null,
+    fallback: "degraded-placeholder",
+    validateProps: validateIframeProps,
   }),
   // The fill widget: photo plates the packer generates to absorb
   // vertical slack, and the one absorber a composition may place

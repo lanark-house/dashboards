@@ -41,6 +41,7 @@ export function resolveItem(item: CompositionItem): ResolvedItem {
     height: item.height ?? footprint.height,
     minHeight: footprint.minHeight ?? footprint.height,
     absorber: definition.heightBehaviour === "absorber",
+    props: item.props,
   };
 }
 
@@ -53,10 +54,11 @@ export function resolveComposition(
 /**
  * The swap gate: a proposed composition is acceptable only when
  * every item names a registered, placeable widget at a declared
- * footprint and height, no persistent widget is placed twice, and
- * the masonry packer proves the result fits the frame with the fill
- * complete. Returns a descriptive error per problem; an empty list
- * means the composition may be accepted.
+ * footprint and height, with valid item props where the widget
+ * declares a props contract, no persistent widget is placed twice,
+ * and the masonry packer proves the result fits the frame with the
+ * fill complete. Returns a descriptive error per problem; an empty
+ * list means the composition may be accepted.
  */
 export function validateComposition(items: unknown): string[] {
   if (!Array.isArray(items)) {
@@ -88,6 +90,16 @@ export function validateComposition(items: unknown): string[] {
       (typeof item.height !== "number" || !Number.isFinite(item.height))
     ) {
       errors.push(`${where}.height must be a finite number when given`);
+      structurallySound = false;
+      return;
+    }
+    if (
+      item.props !== undefined &&
+      (typeof item.props !== "object" ||
+        item.props === null ||
+        Array.isArray(item.props))
+    ) {
+      errors.push(`${where}.props must be an object when given`);
       structurallySound = false;
       return;
     }
@@ -146,6 +158,16 @@ export function validateComposition(items: unknown): string[] {
       structurallySound = false;
       return;
     }
+    if (definition.validateProps) {
+      const propErrors = definition.validateProps(item.props);
+      if (propErrors.length > 0) {
+        for (const propError of propErrors) {
+          errors.push(`${where}: ${propError}`);
+        }
+        structurallySound = false;
+        return;
+      }
+    }
     if (seen.has(item.widgetId)) {
       errors.push(
         `${where}: widget "${item.widgetId}" is placed more than once`,
@@ -160,6 +182,7 @@ export function validateComposition(items: unknown): string[] {
       height,
       minHeight: footprint.minHeight ?? footprint.height,
       absorber: definition.heightBehaviour === "absorber",
+      props: item.props,
     });
   });
 

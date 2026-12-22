@@ -85,6 +85,45 @@ describe("validateComposition (the swap gate)", () => {
     expect(errors[0]).toContain("cannot be placed");
   });
 
+  it("accepts an iframe item whose props carry an https page", () => {
+    const swapped = DEFAULT_COMPOSITION.map((item) =>
+      item.widgetId === "iframe"
+        ? {
+            widgetId: "iframe",
+            colSpan: 6,
+            props: { src: "https://example.com/", title: "Example" },
+          }
+        : item,
+    );
+    expect(validateComposition(swapped)).toEqual([]);
+  });
+
+  it("rejects an iframe item with a plain-http page", () => {
+    const errors = validateComposition([
+      {
+        widgetId: "iframe",
+        colSpan: 3,
+        props: { src: "http://m.xkcd.com/", title: "xkcd" },
+      },
+    ]);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("https URL");
+  });
+
+  it("rejects an iframe item with no props", () => {
+    const errors = validateComposition([{ widgetId: "iframe", colSpan: 3 }]);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("requires props");
+  });
+
+  it("rejects non-object item props", () => {
+    const errors = validateComposition([
+      { widgetId: "weather", colSpan: 2, props: "soon" },
+    ]);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("props must be an object");
+  });
+
   it("rejects a non-array body", () => {
     expect(validateComposition({ items: [] })).toEqual([
       "composition must be an array of items",

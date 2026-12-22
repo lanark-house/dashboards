@@ -98,9 +98,15 @@ export async function getHomeData(): Promise<HomeData | null> {
       signal: AbortSignal.timeout(5000),
       ...(dispatcher ? { dispatcher } : {}),
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      console.error(
+        `home-assistant: request failed with status ${response.status}`,
+      );
+      return null;
+    }
     states = (await response.json()) as HaState[];
-  } catch {
+  } catch (error) {
+    console.error("home-assistant: request failed", error);
     return null;
   }
 
