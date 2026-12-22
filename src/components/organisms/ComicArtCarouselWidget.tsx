@@ -1,76 +1,89 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { CloverIcon } from "../atoms/CloverIcon";
 
-const COMICS_CAROUSEL = [
-  {
-    title: "r/comics — Weekly Highlight",
-    subtitle: "Top Comic & Artistic Illustration",
-    svg: (
-      <svg className="w-full h-full" viewBox="0 0 600 240" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect width="600" height="240" className="fill-surface-canvas" rx="12" />
-        <rect x="20" y="20" width="170" height="200" className="fill-surface-card stroke-pastel-frog-deep" rx="8" strokeWidth="1.5" />
-        <rect x="215" y="20" width="170" height="200" className="fill-surface-card stroke-pastel-frog-deep" rx="8" strokeWidth="1.5" />
-        <rect x="410" y="20" width="170" height="200" className="fill-surface-card stroke-pastel-frog-deep" rx="8" strokeWidth="1.5" />
+import type { ArtworkPlacardCopy } from "../../lib/artwork/assign";
+import { DashboardIcon } from "../atoms/DashboardIcon";
+import { ArtPlacard } from "../molecules/ArtPlacard";
+import { useArtworkAssignment } from "../providers/ArtworkProvider";
 
-        {/* Panel 1 */}
-        <circle cx="105" cy="90" r="30" className="fill-pastel-frog" />
-        <path d="M75 160 Q 105 130 135 160" className="stroke-ink-primary" strokeWidth="3" />
-        <path d="M120 50 Q 140 40 150 60 Q 130 70 120 50 Z" className="fill-pastel-terracotta" />
+/** What the comic slot carries until a feed supplies real panels:
+ * a labelled placard, never drawn stand-ins. */
+export const COMIC_PLACARD: ArtworkPlacardCopy = {
+  title: "r/comics — Weekly Highlight",
+  series: "Comic Mat",
+  note: "The weekly comic has not arrived yet; its mat is ready and waiting.",
+};
 
-        {/* Panel 2 */}
-        <circle cx="300" cy="90" r="30" className="fill-pastel-terracotta" />
-        <path d="M270 160 Q 300 120 330 160" className="stroke-ink-primary" strokeWidth="3" />
+const ROTATE_MS = 15_000;
 
-        {/* Panel 3 */}
-        <circle cx="495" cy="90" r="30" className="fill-pastel-frog" />
-        <path d="M465 150 Q 495 180 525 150" className="stroke-ink-primary" strokeWidth="3" />
-      </svg>
-    ),
-  },
-  {
-    title: "Botanical Serenity No. 8",
-    subtitle: "Muted Watercolor Art Carousel",
-    svg: (
-      <svg className="w-full h-full" viewBox="0 0 600 240" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect width="600" height="240" className="fill-surface-canvas" rx="12" />
-        <circle cx="450" cy="80" r="70" className="fill-pastel-terracotta" opacity="0.3" />
-        <circle cx="150" cy="160" r="90" className="fill-pastel-frog-deep" opacity="0.3" />
-        <path d="M100 200 C 200 100, 400 180, 500 50" className="stroke-ink-primary" strokeWidth="3" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-];
-
+/**
+ * The comic mat: real feed imagery, shown whole with object-contain
+ * on the mat when the render-cycle assignment has panels for this
+ * slot, rotating slowly between them. With no feed imagery the slot
+ * carries its placard.
+ */
 export const ComicArtCarouselWidget: React.FC = () => {
+  const assignment = useArtworkAssignment("comic-art");
   const [index, setIndex] = useState(0);
+  const [failedIds, setFailedIds] = useState<ReadonlySet<string>>(new Set());
+
+  const entries =
+    assignment?.kind === "artwork"
+      ? assignment.entries.filter((entry) => !failedIds.has(entry.id))
+      : [];
+  const placard =
+    assignment?.kind === "placard" ? assignment.placard : COMIC_PLACARD;
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setIndex((prev) => (prev + 1) % COMICS_CAROUSEL.length);
-    }, 15000);
-    return () => clearInterval(interval);
-  }, []);
+    if (entries.length <= 1) return;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    const timer = setInterval(
+      () => setIndex((i) => (i + 1) % entries.length),
+      ROTATE_MS,
+    );
+    return () => clearInterval(timer);
+  }, [entries.length]);
 
-  const current = COMICS_CAROUSEL[index];
+  const current = entries.length > 0 ? entries[index % entries.length] : null;
 
   return (
-    <div className="w-full h-full bg-surface-card/60 backdrop-blur-md border border-surface-border rounded-2xl p-3 shadow-sm flex flex-col justify-between">
-      <div className="flex items-center justify-between mb-2 px-1">
+    <div
+      data-testid="comic-art"
+      className="plate-mat flex h-full w-full flex-col justify-between rounded-plate bg-surface-card p-3"
+    >
+      <div className="mb-2 flex items-center justify-between px-1">
         <div className="flex items-center gap-2">
-          <CloverIcon className="w-4 h-4 text-pastel-frog" />
+          <DashboardIcon size="md" className="text-pastel-frog" />
           <span className="font-serif-display text-sm font-semibold text-ink-primary">
-            {current.title}
+            {current ? current.title : placard.title}
           </span>
         </div>
-        <span className="font-sans text-[11px] text-ink-muted uppercase tracking-wider font-medium">
-          {current.subtitle}
+        <span className="font-sans text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+          {current ? current.series : placard.series}
         </span>
       </div>
 
-      <div className="flex-1 w-full rounded-xl overflow-hidden shadow-inner flex items-center justify-center">
-        {current.svg}
+      <div className="relative aspect-[5/2] w-full overflow-hidden rounded-plate bg-surface-mat shadow-inner">
+        {current ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            key={current.id}
+            src={current.src}
+            alt={current.title}
+            onError={() =>
+              setFailedIds((prev) => new Set(prev).add(current.id))
+            }
+            className="absolute inset-0 block h-full w-full object-contain"
+          />
+        ) : (
+          <ArtPlacard {...placard} className="absolute inset-0" />
+        )}
       </div>
     </div>
   );

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { StandardWidget, type WidgetSize } from "../templates/StandardWidget";
-import { CloverIcon } from "../atoms/CloverIcon";
+import { DashboardIcon } from "../atoms/DashboardIcon";
 import type {
   EphemeralAccent,
   EphemeralSize,
@@ -146,8 +146,9 @@ export const EphemeralAgentWidget: React.FC<EphemeralAgentWidgetProps> = ({
       size={size}
       degraded={widget.kind === "image" && imageFailed}
       icon={
-        <CloverIcon
-          className={`w-4 h-4 ${ACCENT_ICON_CLASS[widget.accent]}`}
+        <DashboardIcon
+          size="md"
+          className={ACCENT_ICON_CLASS[widget.accent]}
         />
       }
     >
@@ -187,43 +188,21 @@ export const EphemeralAgentWidget: React.FC<EphemeralAgentWidgetProps> = ({
       )}
 
       {widget.kind === "image" && (
-        <figure
-          style={{
-            margin: 0,
-            width: "100%",
-            boxSizing: "border-box",
-            display: "flex",
-            flexDirection: "column",
-            overflow: "hidden",
-          }}
-        >
+        <figure className="m-0 box-border flex w-full flex-col overflow-hidden">
           <div
-            style={{
-              width: "100%",
-              aspectRatio: IMAGE_WELL_RATIO[widget.size],
-              borderRadius: "0.5rem",
-              overflow: "hidden",
-              backgroundColor: "var(--surface-canvas)",
-            }}
+            className="w-full overflow-hidden rounded-lg bg-surface-canvas"
+            style={{ aspectRatio: IMAGE_WELL_RATIO[widget.size] }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={widget.payload.url}
               alt={widget.payload.alt ?? widget.title}
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                display: "block",
-              }}
+              className="block h-full w-full object-cover"
               onError={() => setImageFailed(true)}
             />
           </div>
           {widget.payload.caption && (
-            <figcaption
-              className="font-sans text-xs text-ink-muted truncate"
-              style={{ paddingTop: "0.4rem" }}
-            >
+            <figcaption className="truncate pt-1.5 font-sans text-xs text-ink-muted">
               {widget.payload.caption}
             </figcaption>
           )}

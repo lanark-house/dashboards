@@ -32,6 +32,11 @@ import {
   type EphemeralWidget,
 } from "../../lib/ephemeral/widget";
 import { ThemeProvider } from "../providers/ThemeProvider";
+import { ArtworkProvider } from "../providers/ArtworkProvider";
+import { FROGGY_ARTWORK } from "../../lib/artwork/catalog";
+import type { ArtSlot } from "../../lib/artwork/assign";
+import { BOTANICAL_PLACARD } from "../organisms/ArtCarouselWidget";
+import { COMIC_PLACARD } from "../organisms/ComicArtCarouselWidget";
 import { WidgetErrorBoundary } from "../templates/WidgetErrorBoundary";
 import type { Season, WeatherTheme } from "../../lib/theme/resolver";
 
@@ -104,13 +109,23 @@ interface DashboardPageProps {
   /** Composition to pack instead of the polled/default one; a sparse
    * composition leaves most of the frame to the photo fill. */
   composition?: CompositionItem[];
+  /** Real comic-feed imagery for the comic mat, when a feed supplies
+   * it. Empty (the default) leaves the mat on its placard. */
+  comicEntries?: PhotoEntry[];
 }
+
+const PHOTO_FRAME_PLACARD = {
+  title: "The Frame Rests",
+  series: "Gallery Placard",
+  note: "Every plate in the collection is already on the wall; this frame rests until the rotation turns.",
+};
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({
   seasonOverride,
   weatherOverride,
   isNight,
   composition: compositionProp,
+  comicEntries = [],
 }) => {
   const [personalData, setPersonalData] = useState<PersonalData | null>(null);
   const [alerts, setAlerts] = useState<UrgentAlert[]>([]);
@@ -259,6 +274,48 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     );
   }, [composition, ephemeralWidgets, flowTop]);
 
+  // The render-cycle artwork slots, in priority order: the gallery
+  // plate and the comic mat (named composition widgets) draw before
+  // the generated photo fill, and the provider holds the hero
+  // plate's artwork out of every pool. Slots the pools cannot cover
+  // render their placard — artwork never repeats on screen.
+  const artSlots = useMemo<ArtSlot[]>(() => {
+    const slots: ArtSlot[] = [];
+    const placedIds = new Set(layout.placements.map((p) => p.widgetId));
+    if (placedIds.has("art-carousel")) {
+      slots.push({
+        slotId: "art-carousel",
+        pool: FROGGY_ARTWORK,
+        want: 3,
+        placard: BOTANICAL_PLACARD,
+      });
+    }
+    if (placedIds.has("comic-art")) {
+      slots.push({
+        slotId: "comic-art",
+        pool: comicEntries,
+        want: 3,
+        placard: COMIC_PLACARD,
+      });
+    }
+    layout.placements
+      .filter((p) => p.widgetId === FILL_WIDGET_ID)
+      .forEach((placement, i) => {
+        slots.push({
+          slotId: placement.key,
+          pool: photos,
+          want: 2,
+          offset: i,
+          placard: PHOTO_FRAME_PLACARD,
+        });
+      });
+    return slots;
+  }, [layout, photos, comicEntries]);
+
+  const heroPlaced = layout.placements.some(
+    (p) => p.widgetId === "hero-art",
+  );
+
   const renderPlacement = (placement: MasonryPlacement) => {
     const ephemeral = ephemeralWidgets.find(
       (widget) => ephemeralPlacementId(widget.id) === placement.widgetId,
@@ -272,8 +329,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       );
     }
     if (placement.widgetId === FILL_WIDGET_ID) {
-      const seed = Number(placement.key.replace("fill-", "")) || 0;
-      return <PhotoFrameWidget photos={photos} seed={seed} />;
+      return <PhotoFrameWidget slotId={placement.key} />;
     }
     let definition: WidgetDefinition;
     try {
@@ -297,8 +353,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       className="w-screen h-screen artistic-background flex items-center justify-center p-3 overflow-hidden select-none touch-manipulation"
     >
       {/* 9:16 Portrait Viewport Container with inset picture frame matte border */}
-      <div className="h-full aspect-[9/16] frame-matte bg-surface-canvas/95 border border-surface-border rounded-3xl shadow-2xl overflow-hidden relative">
+      <div className="h-full aspect-[9/16] frame-matte bg-surface-canvas/95 border border-border-hairline rounded-frame shadow-2xl overflow-hidden relative">
         <StandardFrame>
+          <ArtworkProvider slots={artSlots} heroPlaced={heroPlaced}>
           {hasUrgentAlert && (
             <div style={alertBandStyle()}>
               <div className="h-full w-full overflow-hidden">
@@ -322,6 +379,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               </WidgetErrorBoundary>
             </div>
           ))}
+          </ArtworkProvider>
         </StandardFrame>
       </div>
     </main>

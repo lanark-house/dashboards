@@ -20,9 +20,9 @@ export const StatusIndicator: React.FC<StatusIndicatorProps> = ({
   } as const;
 
   const dotColor = {
-    ONLINE: "bg-pastel-frog",
-    OPEN: "bg-pastel-frog",
-    WARNING: "bg-pastel-sun",
+    ONLINE: "bg-accent-status-ok",
+    OPEN: "bg-accent-status-ok",
+    WARNING: "bg-accent-status-warn",
     OFFLINE: "bg-pastel-rose-deep",
   }[status];
 

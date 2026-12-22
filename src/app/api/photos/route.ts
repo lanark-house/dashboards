@@ -5,7 +5,7 @@ import { BUILTIN_PHOTOS, parsePhotoManifest } from "@/lib/photos/catalog";
 /**
  * Serves the photo-frame catalog. When PHOTOS_MANIFEST_URL points at
  * a JSON manifest ([{ id, title, series, src, credit? }]) that loads
- * cleanly, it wins; otherwise the built-in botanical artworks are
+ * cleanly, it wins; otherwise the built-in Froggy artwork set is
  * served so the frame never shows a broken image.
  */
 export async function GET() {

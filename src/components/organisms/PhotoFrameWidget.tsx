@@ -1,32 +1,52 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+
+import type { ArtworkPlacardCopy } from "../../lib/artwork/assign";
 import type { PhotoEntry } from "../../lib/photos/catalog";
+import { ArtPlacard } from "../molecules/ArtPlacard";
+import { useArtworkAssignment } from "../providers/ArtworkProvider";
 
 interface PhotoFrameWidgetProps {
-  photos: PhotoEntry[];
-  /** Staggers the starting photo and rotation phase per tile. */
-  seed?: number;
+  /** The render-cycle slot this frame was assigned under (its
+   * placement key). The artwork assignment guarantees the plates
+   * this frame rotates through are not on screen anywhere else. */
+  slotId: string;
   rotateMs?: number;
 }
 
 const DEFAULT_ROTATE_MS = 45_000;
 
-/**
- * A matted photo frame for backfill tiles: the current photograph
- * fills the frame with object-cover, crossfades to the next on a slow
- * rotation, and carries its title and series in a caption strip.
- * Rotation pauses for reduced-motion viewers.
- */
-export const PhotoFrameWidget: React.FC<PhotoFrameWidgetProps> = ({
-  photos,
-  seed = 0,
-  rotateMs = DEFAULT_ROTATE_MS,
-}) => {
+const RESTING_PLACARD: ArtworkPlacardCopy = {
+  title: "The Frame Rests",
+  series: "Gallery Placard",
+  note: "This frame carries its placard until a plate is free.",
+};
+
+const PhotoFramePlacard: React.FC<{
+  slotId: string;
+  placard: ArtworkPlacardCopy;
+}> = ({ slotId, placard }) => (
+  <figure
+    data-testid="photo-frame"
+    data-slot-id={slotId}
+    className="plate-mat m-0 box-border flex h-full w-full flex-col overflow-hidden rounded-plate bg-surface-card p-[0.55rem]"
+  >
+    <ArtPlacard {...placard} className="min-h-0 flex-1 rounded-sm" />
+  </figure>
+);
+
+const PhotoFrameSlides: React.FC<{
+  slotId: string;
+  entries: PhotoEntry[];
+  placard: ArtworkPlacardCopy;
+  rotateMs: number;
+}> = ({ slotId, entries, placard, rotateMs }) => {
   const [index, setIndex] = useState(0);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (photos.length <= 1) return;
+    if (entries.length <= 1) return;
     if (
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -34,88 +54,73 @@ export const PhotoFrameWidget: React.FC<PhotoFrameWidgetProps> = ({
       return;
     }
     const timer = setInterval(
-      () => setIndex((i) => (i + 1) % photos.length),
+      () => setIndex((i) => (i + 1) % entries.length),
       rotateMs,
     );
     return () => clearInterval(timer);
-  }, [photos.length, rotateMs]);
+  }, [entries.length, rotateMs]);
 
-  if (photos.length === 0) return null;
-  const photo = photos[(seed + index) % photos.length];
+  if (failed) {
+    return <PhotoFramePlacard slotId={slotId} placard={placard} />;
+  }
+
+  const photo = entries[index % entries.length];
 
   return (
     <figure
-      style={{
-        margin: 0,
-        width: "100%",
-        height: "100%",
-        boxSizing: "border-box",
-        backgroundColor: "var(--surface-card)",
-        border: "1px solid var(--surface-border)",
-        borderRadius: "0.75rem",
-        padding: "0.55rem",
-        boxShadow: "0 4px 14px -4px rgba(44, 53, 49, 0.18)",
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden",
-      }}
+      data-testid="photo-frame"
+      data-slot-id={slotId}
+      data-artwork-id={photo.id}
+      className="plate-mat m-0 box-border flex h-full w-full flex-col overflow-hidden rounded-plate bg-surface-card p-[0.55rem]"
     >
-      <div
-        style={{
-          flex: 1,
-          minHeight: 0,
-          borderRadius: "0.4rem",
-          overflow: "hidden",
-          backgroundColor: "var(--surface-canvas)",
-        }}
-      >
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-sm bg-surface-canvas">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           key={photo.id}
           src={photo.src}
           alt={photo.title}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            display: "block",
-          }}
+          onError={() => setFailed(true)}
+          className="absolute inset-0 block h-full w-full object-cover"
         />
       </div>
-      <figcaption
-        style={{
-          paddingTop: "0.45rem",
-          display: "flex",
-          alignItems: "baseline",
-          justifyContent: "space-between",
-          gap: "0.75rem",
-        }}
-      >
-        <span
-          className="font-serif-display"
-          style={{
-            fontSize: "0.92rem",
-            fontWeight: 600,
-            color: "var(--ink-primary)",
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-          }}
-        >
+      <figcaption className="flex items-baseline justify-between gap-3 pt-[0.45rem]">
+        <span className="font-serif-display truncate text-[0.92rem] font-semibold text-ink-primary">
           {photo.title}
         </span>
-        <span
-          style={{
-            fontSize: "0.62rem",
-            letterSpacing: "0.12em",
-            textTransform: "uppercase",
-            color: "var(--ink-muted)",
-            whiteSpace: "nowrap",
-          }}
-        >
+        <span className="font-sans whitespace-nowrap text-[0.62rem] uppercase tracking-[0.12em] text-ink-muted">
           {photo.series}
         </span>
       </figcaption>
     </figure>
+  );
+};
+
+/**
+ * A matted photo frame for fill tiles. It shows only the artworks
+ * the render-cycle assignment gave its slot, crossfading between
+ * them on a slow rotation; a slot the pool could not cover — or an
+ * image that fails to load — carries the typographic placard
+ * instead. Rotation pauses for reduced-motion viewers.
+ */
+export const PhotoFrameWidget: React.FC<PhotoFrameWidgetProps> = ({
+  slotId,
+  rotateMs = DEFAULT_ROTATE_MS,
+}) => {
+  const assignment = useArtworkAssignment(slotId);
+
+  if (assignment?.kind !== "artwork" || assignment.entries.length === 0) {
+    const placard =
+      assignment?.kind === "placard" ? assignment.placard : RESTING_PLACARD;
+    return <PhotoFramePlacard slotId={slotId} placard={placard} />;
+  }
+
+  return (
+    <PhotoFrameSlides
+      key={assignment.entries.map((entry) => entry.id).join("|")}
+      slotId={slotId}
+      entries={assignment.entries}
+      placard={RESTING_PLACARD}
+      rotateMs={rotateMs}
+    />
   );
 };

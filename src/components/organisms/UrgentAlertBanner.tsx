@@ -12,19 +12,19 @@ const SEVERITY_STYLES: Record<
   { background: string; border: string; badge: string; label: string }
 > = {
   critical: {
-    background: "color-mix(in srgb, var(--pastel-terracotta) 22%, transparent)",
+    background: "var(--alert-critical-surface)",
     border: "var(--pastel-terracotta)",
     badge: "var(--pastel-terracotta)",
     label: "Critical",
   },
   warning: {
-    background: "color-mix(in srgb, var(--pastel-sun) 28%, transparent)",
+    background: "var(--alert-warning-surface)",
     border: "var(--pastel-sun-deep)",
     badge: "var(--pastel-sun-deep)",
     label: "Warning",
   },
   info: {
-    background: "color-mix(in srgb, var(--pastel-frog) 22%, transparent)",
+    background: "var(--alert-info-surface)",
     border: "var(--pastel-frog-deep)",
     badge: "var(--pastel-frog-deep)",
     label: "Notice",
@@ -37,7 +37,7 @@ const AlertIcon: React.FC<{ color: string }> = ({ color }) => (
     height="40"
     viewBox="0 0 44 40"
     aria-hidden="true"
-    style={{ flexShrink: 0 }}
+    className="shrink-0"
   >
     <path
       d="M22 3 L42 37 L2 37 Z"
@@ -70,94 +70,40 @@ export const UrgentAlertBanner: React.FC<UrgentAlertBannerProps> = ({
   return (
     <div
       role="alert"
-      style={{
-        width: "100%",
-        height: "100%",
-        boxSizing: "border-box",
-        backgroundColor: styles.background,
-        border: `2px solid ${styles.border}`,
-        borderRadius: "1rem",
-        padding: "1rem 1.25rem",
-        display: "flex",
-        alignItems: "center",
-        gap: "1rem",
-        overflow: "hidden",
-      }}
+      className="box-border flex h-full w-full items-center gap-4 overflow-hidden rounded-card border-2 px-5 py-4"
+      style={{ backgroundColor: styles.background, borderColor: styles.border }}
     >
       <AlertIcon color={styles.badge} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "0.5rem",
-            flexWrap: "wrap",
-          }}
-        >
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
           <span
-            style={{
-              backgroundColor: styles.badge,
-              color: "var(--ink-on-accent)",
-              borderRadius: "999px",
-              padding: "0.15rem 0.6rem",
-              fontSize: "0.72rem",
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-            }}
+            className="rounded-pill px-2.5 py-[0.15rem] text-[0.72rem] font-bold uppercase tracking-[0.08em]"
+            style={{ backgroundColor: styles.badge, color: "var(--ink-on-accent)" }}
           >
             {styles.label}
           </span>
           {alert.source && (
             <span
-              style={{
-                border: `1px solid ${styles.border}`,
-                borderRadius: "999px",
-                padding: "0.15rem 0.6rem",
-                fontSize: "0.72rem",
-                fontWeight: 600,
-                letterSpacing: "0.05em",
-                color: "var(--ink-primary)",
-              }}
+              className="rounded-pill border px-2.5 py-[0.15rem] text-[0.72rem] font-semibold tracking-[0.05em] text-ink-primary"
+              style={{ borderColor: styles.border }}
             >
               {alert.source}
             </span>
           )}
-          <span style={{ fontSize: "0.8rem", color: "var(--ink-primary)", opacity: 0.75 }}>
+          <span className="text-[0.8rem] text-ink-primary/75">
             {timeLabel}
           </span>
           {additionalCount > 0 && (
-            <span style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--ink-primary)" }}>
+            <span className="text-[0.8rem] font-semibold text-ink-primary">
               +{additionalCount} more
             </span>
           )}
         </div>
-        <div
-          className="font-serif-display"
-          style={{
-            fontSize: "1.6rem",
-            fontWeight: 600,
-            color: "var(--ink-primary)",
-            lineHeight: 1.15,
-            marginTop: "0.35rem",
-          }}
-        >
+        <div className="font-serif-display mt-[0.35rem] text-[1.6rem] font-semibold leading-[1.15] text-ink-primary">
           {alert.title}
         </div>
         {alert.detail && (
-          <div
-            style={{
-              fontSize: "0.95rem",
-              color: "var(--ink-primary)",
-              opacity: 0.85,
-              marginTop: "0.2rem",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              display: "-webkit-box",
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: "vertical",
-            }}
-          >
+          <div className="mt-[0.2rem] line-clamp-2 overflow-hidden text-[0.95rem] text-ink-primary/85">
             {alert.detail}
           </div>
         )}

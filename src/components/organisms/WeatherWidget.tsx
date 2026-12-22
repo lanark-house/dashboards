@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { StandardWidget, type WidgetSize } from "../templates/StandardWidget";
 import { Badge } from "../atoms/Badge";
-import { CloverIcon } from "../atoms/CloverIcon";
+import { DashboardIcon } from "../atoms/DashboardIcon";
 import { isDegradedWeather, postureLabel } from "../../lib/widgets/froggy-hero";
 
 const POLL_MS = 60_000;
@@ -63,7 +63,8 @@ export const WeatherWidget: React.FC<{ size?: WidgetSize }> = ({
       size={size}
       loading={loading}
       degraded={degraded}
-      icon={<CloverIcon className="w-4 h-4 text-pastel-sky" />}
+      degradedStatus="Weather feed paused"
+      icon={<DashboardIcon size="md" className="text-pastel-sky" />}
     >
       {data && !degraded ? (
         compact ? (

@@ -1,6 +1,5 @@
 import React from "react";
 import { Typography } from "../atoms/Typography";
-import { Card } from "../atoms/Card";
 import { DegradedPlaceholder } from "../atoms/DegradedPlaceholder";
 
 interface MetricCardProps {
@@ -27,22 +26,26 @@ export const MetricCard: React.FC<MetricCardProps> = ({
 }) => {
   const trendColor =
     trend === "up"
-      ? "text-pastel-frog-deep"
+      ? "text-accent-status-ok"
       : trend === "down"
       ? "text-pastel-rose-deep"
       : "text-ink-muted";
 
   if (isMissing(value)) {
     return (
-      <Card className={className}>
+      <div
+        className={`surface-card flex h-full flex-col justify-between overflow-hidden p-5 ${className}`}
+      >
         <Typography variant="caption">{title}</Typography>
         <DegradedPlaceholder compact className="mt-1 flex-1" />
-      </Card>
+      </div>
     );
   }
 
   return (
-    <Card className={className}>
+    <div
+      className={`surface-card flex h-full flex-col justify-between overflow-hidden p-5 ${className}`}
+    >
       <Typography variant="caption">{title}</Typography>
       <div className="mt-1 flex items-baseline justify-between">
         <Typography variant="metric">{value}</Typography>
@@ -53,6 +56,6 @@ export const MetricCard: React.FC<MetricCardProps> = ({
           </span>
         )}
       </div>
-    </Card>
+    </div>
   );
 };

@@ -14,6 +14,20 @@
   --color-charcoal: #2C3531;
   --color-clover: #8EA483;
   --color-clover-soft: #DDE5D9;
+
+  /* Radius scale: frame is gallery-sharp, cards carry the standard
+     widget radius, plates are near-sharp, and the pill radius is
+     reserved for the clock and status pills. */
+  --radius-frame: 4px;
+  --radius-card: 1rem;
+  --radius-plate: 6px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 4px 15px -2px rgb(0 0 0 / 0.06);
+  --shadow-plate: 0 4px 14px -4px rgb(44 53 49 / 0.18);
+  --shadow-glass:
+    0 12px 32px -16px rgb(16 26 36 / 0.45),
+    inset 0 0 0 1px rgb(255 255 255 / 0.12);
 }
 
 :root {
@@ -25,8 +39,16 @@
   --surface-canvas: #F5F2EB;
   --surface-card: #FFFFFF;
   --surface-border: rgba(44, 53, 49, 0.15);
+  --surface-card-muted: color-mix(in srgb, var(--surface-card) 82%, var(--surface-canvas));
+  --surface-degraded: color-mix(in srgb, var(--pastel-lavender) 14%, var(--surface-card));
+  --surface-mat: #F5F2EB;
+  --border-hairline: var(--surface-border);
   --ink-primary: #2C3531;
+  --ink-secondary: #414D47;
   --ink-muted: #55605A;
+  --accent-primary: var(--pastel-frog-deep);
+  --accent-status-ok: var(--pastel-frog-deep);
+  --accent-status-warn: var(--pastel-sun-deep);
   --pastel-frog: #A8C3A0;
   --pastel-frog-deep: #5C6F5D;
   --pastel-sun: #F2D492;
@@ -39,14 +61,56 @@
   --pastel-rose-deep: #AE5468;
   --pastel-terracotta: #C86D51;
   --pastel-terracotta-deep: #A85038;
+
+  /* Diagonal pastel rim and frosted glass for hero and media cards.
+     The rim runs from the critical-alert rose at the top-left to the
+     daylight-sun gold at the bottom-right; the glass fill and blur
+     step up over dark or snowy backdrops. */
+  --rim-critical-alert: #F7C6D0;
+  --rim-daylight-sun: #FDE6A8;
+  --glass-surface-snow: rgba(255, 255, 255, 0.14);
+  --glass-surface-light: rgba(255, 255, 255, 0.55);
+  /* Caption scrim for bars laid over artwork: tinted with the
+     canvas, so it is dark under dark themes and light under light
+     ones and the caption ink keeps its contrast over any image. */
+  --surface-caption: color-mix(in srgb, var(--surface-canvas) 85%, transparent);
+  --glass-blur-snow: 18px;
+  --glass-blur-light: 14px;
+  --glass-rim-mask: linear-gradient(
+    135deg,
+    var(--rim-critical-alert) 0%,
+    transparent 45%,
+    transparent 55%,
+    var(--rim-daylight-sun) 100%
+  );
+  --ink-glass: #18262E;
+  --ink-glass-muted: #55605A;
+
+  /* Urgent alert severity washes, mixed once here so components
+     bind a token instead of mixing their own. */
+  --alert-critical-surface: color-mix(in srgb, var(--pastel-terracotta) 22%, transparent);
+  --alert-warning-surface: color-mix(in srgb, var(--pastel-sun) 28%, transparent);
+  --alert-info-surface: color-mix(in srgb, var(--pastel-frog) 22%, transparent);
 }
 
 @theme inline {
   --color-surface-canvas: var(--surface-canvas);
   --color-surface-card: var(--surface-card);
   --color-surface-border: var(--surface-border);
+  --color-surface-card-muted: var(--surface-card-muted);
+  --color-surface-degraded: var(--surface-degraded);
+  --color-surface-mat: var(--surface-mat);
+  --color-border-hairline: var(--border-hairline);
   --color-ink-primary: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
   --color-ink-muted: var(--ink-muted);
+  --color-accent-primary: var(--accent-primary);
+  --color-accent-status-ok: var(--accent-status-ok);
+  --color-accent-status-warn: var(--accent-status-warn);
+  --color-ink-glass: var(--ink-glass);
+  --color-ink-glass-muted: var(--ink-glass-muted);
+  --color-rim-critical-alert: var(--rim-critical-alert);
+  --color-rim-daylight-sun: var(--rim-daylight-sun);
   --color-pastel-frog: var(--pastel-frog);
   --color-pastel-frog-deep: var(--pastel-frog-deep);
   --color-pastel-sun: var(--pastel-sun);
@@ -122,8 +186,12 @@
   --surface-canvas: #0E0B13;
   --surface-card: #1B1526;
   --surface-border: rgba(245, 242, 235, 0.20);
+  --surface-mat: #171021;
   --ink-primary: #F5F2EB;
+  --ink-secondary: #D8D2C4;
   --ink-muted: #C3CBC6;
+  --ink-glass: #F4F8FB;
+  --ink-glass-muted: #B7C7D1;
   --pastel-frog: #7FA374;
   --pastel-frog-deep: #A9C6A2;
   --pastel-sun: #C9A44E;
@@ -142,6 +210,7 @@
 :root[data-weather="night"] .artistic-background,
 :root[data-dark="true"] .artistic-background {
   background-image:
+    radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.38) 100%),
     radial-gradient(at 10% 20%, rgba(200, 109, 81, 0.10) 0px, transparent 50%),
     radial-gradient(at 90% 10%, rgba(147, 131, 188, 0.12) 0px, transparent 50%),
     radial-gradient(at 50% 50%, rgba(147, 131, 188, 0.07) 0px, transparent 80%),
@@ -156,7 +225,7 @@
 :root[data-dark="true"] .frame-matte {
   box-shadow:
     inset 0 0 0 1px rgba(245, 242, 235, 0.14),
-    inset 0 0 0 12px #171021,
+    inset 0 0 0 12px var(--surface-mat),
     inset 0 0 0 13px rgba(245, 242, 235, 0.10);
 }
 
@@ -173,6 +242,7 @@ body {
   background-color: var(--surface-canvas);
   animation: ambient-drift 60s ease-in-out infinite alternate;
   background-image:
+    radial-gradient(ellipse at center, transparent 52%, rgba(44, 53, 49, 0.10) 100%),
     radial-gradient(at 10% 20%, rgba(200, 109, 81, 0.08) 0px, transparent 50%),
     radial-gradient(at 90% 10%, rgba(122, 139, 123, 0.12) 0px, transparent 50%),
     radial-gradient(at 50% 50%, rgba(245, 242, 235, 0.95) 0px, transparent 80%),
@@ -184,9 +254,94 @@ body {
 /* Picture frame inner matte border */
 .frame-matte {
   box-shadow:
-    inset 0 0 0 1px rgba(44, 53, 49, 0.15),
-    inset 0 0 0 12px #F5F2EB,
-    inset 0 0 0 13px rgba(44, 53, 49, 0.12);
+    inset 0 0 0 1px var(--border-hairline),
+    inset 0 0 0 12px var(--surface-mat),
+    inset 0 0 0 13px var(--border-hairline);
+}
+
+@layer components {
+  /* The matte data placard: the one card surface. Solid fill,
+     hairline border, card radius and shadow, all from tokens. */
+  .surface-card {
+    background-color: var(--surface-card);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+
+  /* The frosted glass fill for hero and media surfaces. Over dark
+     themes the fill steps down to the snow glass and the ink flips
+     to the twilight pair. */
+  .glass-panel {
+    background: var(--glass-surface-light);
+    -webkit-backdrop-filter: blur(var(--glass-blur-light)) saturate(120%);
+    backdrop-filter: blur(var(--glass-blur-light)) saturate(120%);
+    color: var(--ink-glass);
+  }
+
+  /* The caption bar over artwork: canvas-tinted scrim with a soft
+     blur, read with the standard ink pair. */
+  .caption-bar {
+    background: var(--surface-caption);
+    -webkit-backdrop-filter: blur(8px) saturate(120%);
+    backdrop-filter: blur(8px) saturate(120%);
+    color: var(--ink-primary);
+  }
+
+  /* A glass card with the diagonal pastel rim: the rim gradient is
+     masked to a 1.5px border so the rose and gold meet along the
+     diagonal without flattening the glass. */
+  .froggy-glass-card {
+    position: relative;
+    background: var(--glass-surface-light);
+    -webkit-backdrop-filter: blur(var(--glass-blur-light)) saturate(120%);
+    backdrop-filter: blur(var(--glass-blur-light)) saturate(120%);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-glass);
+    color: var(--ink-glass);
+  }
+
+  .froggy-glass-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: var(--glass-rim-mask);
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* An art plate's mat bevel: plate shadow plus an inset hairline
+     and a soft top bevel inside the plate edge. */
+  .plate-mat {
+    box-shadow:
+      var(--shadow-plate),
+      inset 0 0 0 1px var(--border-hairline),
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      inset 0 -1px 0 rgb(44 53 49 / 0.06);
+  }
+}
+
+/* Dark themes: glass over twilight backdrops uses the snow fill,
+   the heavier blur, and the flipped ink pair. */
+:root[data-weather="storm"] .glass-panel,
+:root[data-weather="night"] .glass-panel,
+:root[data-dark="true"] .glass-panel,
+:root[data-weather="storm"] .froggy-glass-card,
+:root[data-weather="night"] .froggy-glass-card,
+:root[data-dark="true"] .froggy-glass-card {
+  background: var(--glass-surface-snow);
+  -webkit-backdrop-filter: blur(var(--glass-blur-snow)) saturate(120%);
+  backdrop-filter: blur(var(--glass-blur-snow)) saturate(120%);
 }
 
 .font-serif-display {
@@ -199,10 +354,10 @@ body {
 
 @keyframes ambient-drift {
   from {
-    background-position: 0% 0%, 100% 0%, 50% 50%, 100% 100%, 0% 100%, 0 0;
+    background-position: 50% 50%, 0% 0%, 100% 0%, 50% 50%, 100% 100%, 0% 100%, 0 0;
   }
   to {
-    background-position: 4% 3%, 96% 4%, 50% 50%, 97% 96%, 3% 97%, 0 0;
+    background-position: 50% 50%, 4% 3%, 96% 4%, 50% 50%, 97% 96%, 3% 97%, 0 0;
   }
 }
 
