@@ -54,3 +54,63 @@ This dashboard runs on a portrait 9:16 display (1080×1920) deployed to `lanark.
 - **Numeric stability**: Apply `tabular-nums` to all live numbers, temperatures, currency, and timestamps.
 - **Degraded states**: Missing/offline data MUST render `<DegradedPlaceholder />`—never `NaN`, `undefined`, or red error flashes.
 - **Accessibility**: Maintain `>= 4.5:1` text contrast across all season/weather themes and respect `prefers-reduced-motion`.
+
+## 5. Agent API Contracts
+
+Agents push data to the dashboard over two JSON APIs. Both answer `{ "status": "success", "data": ... }` on success and `{ "status": "error", "error": ... }` with a 400 on an invalid body. Pushed state is held by the standalone server (in memory, with optional JSON file persistence via `ALERTS_STORE_PATH` / `EPHEMERAL_STORE_PATH`) and is lost on a restart unless persistence is configured.
+
+### Ephemeral widgets — `/api/widgets/ephemeral`
+
+`POST` stores a one-off widget in the Dynamic Bottom Zone until it expires; re-posting the same `id` replaces it. `GET` lists the active (unexpired) widgets. `DELETE ?id=<id>` removes one widget; `DELETE` with no `id` removes all of them.
+
+```bash
+curl -X POST "$DASHBOARD_URL/api/widgets/ephemeral" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "id": "qe2-cam",
+    "title": "QEII at Highway 566",
+    "size": "6x2",
+    "kind": "image",
+    "payload": { "url": "https://511.alberta.ca/map/Cctv/184", "caption": "QEII looking north" },
+    "accent": "sky",
+    "expiresAt": "2026-12-21T20:00:00.000Z"
+  }'
+```
+
+| Field | Contract |
+|---|---|
+| `id` | Letters, digits, dashes, underscores; starts with a letter or digit; max 64 characters. |
+| `title` | Non-empty string, max 120 characters. Shown in the widget header. |
+| `size` | One of `2x1`, `2x2`, `3x2`, `6x2`. |
+| `kind` | One of `metric`, `list`, `markdown`, `image`. |
+| `accent` | Optional; one of `frog`, `sun`, `sky`, `lavender`, `peach`. Defaults to `frog`. |
+| `expiresAt` | ISO 8601 date string, in the future. Expired widgets drop out of `GET` and off the grid automatically. |
+
+`payload` per `kind`:
+
+- `metric`: `{ "label": string, "value": string | number, "subtext"?: string }`
+- `list`: `{ "items": string[1..10] }`
+- `markdown`: `{ "text": string }` — a safe subset only: `#` / `##` headings, `- ` bullet lists, paragraphs, and `**bold**`. Markup is rendered as literal text, never as HTML.
+- `image`: `{ "url": string, "caption"?: string, "alt"?: string }` — `url` must be `http(s)`.
+
+### Urgent alerts — `/api/alerts`
+
+`POST` raises an alert into the Urgent Alert Zone. `GET` lists active alerts. `DELETE ?id=<id>` removes one; `DELETE` with no `id` clears all.
+
+```bash
+curl -X POST "$DASHBOARD_URL/api/alerts" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "title": "QEII is icy at Balzac",
+    "detail": "Traffic cameras show snow-covered lanes.",
+    "severity": "warning",
+    "ttlSeconds": 1800
+  }'
+```
+
+| Field | Contract |
+|---|---|
+| `title` | Required, non-empty string. |
+| `severity` | Required; one of `critical`, `warning`, `info`. Priority derives from severity unless `priority` is given. |
+| `ttlSeconds` | Optional; defaults to 900. The alert expires `ttlSeconds` after it is posted. |
+| `detail`, `source`, `id` | Optional strings. A supplied `id` makes re-posting replace the existing alert. |

@@ -3,6 +3,7 @@ import type { ComponentType } from "react";
 import { ClockDivider } from "../../components/templates/ClockDivider";
 import { ArtCarouselWidget } from "../../components/organisms/ArtCarouselWidget";
 import { ComicArtCarouselWidget } from "../../components/organisms/ComicArtCarouselWidget";
+import { EphemeralAgentWidget } from "../../components/organisms/EphemeralAgentWidget";
 import { FinanceWidget } from "../../components/organisms/FinanceWidget";
 import { HomeAssistantWidget } from "../../components/organisms/HomeAssistantWidget";
 import { SecondaryInfoWidget } from "../../components/organisms/SecondaryInfoWidget";
@@ -131,6 +132,25 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
     persistence: "persistent",
     refreshIntervalMs: null,
     fallback: "hide",
+  }),
+  // Agent-pushed one-off widgets (POST /api/widgets/ephemeral). Each
+  // stored widget becomes one dynamic-zone placement under the id
+  // `ephemeral-<id>`; this entry carries the shared contract: the
+  // footprints an ephemeral widget may declare, the zone it renders
+  // in, and how often the page polls for pushes and expiries.
+  "ephemeral-agent": define({
+    widgetId: "ephemeral-agent",
+    component: EphemeralAgentWidget,
+    allowedSizes: [
+      { colSpan: 2, rowSpan: 1 },
+      { colSpan: 2, rowSpan: 2 },
+      { colSpan: 3, rowSpan: 2 },
+      { colSpan: 6, rowSpan: 2 },
+    ],
+    zone: "dynamic",
+    persistence: "ephemeral",
+    refreshIntervalMs: 30_000,
+    fallback: "degraded-placeholder",
   }),
 };
 
