@@ -30,7 +30,7 @@ export const ClockDivider: React.FC<{ className?: string }> = ({ className = "" 
 
   return (
     <div className={`w-full h-full flex items-center justify-center select-none ${className}`}>
-      <div className="flex items-center gap-3 bg-surface-canvas/90 border border-surface-border px-6 py-2 rounded-full shadow-md backdrop-blur-md">
+      <div className="flex items-center gap-3 bg-surface-canvas/90 border border-surface-border px-6 py-2 rounded-pill shadow-md backdrop-blur-md">
         <CloverIcon className="w-4 h-4 text-pastel-frog" />
         <span className="font-serif-display text-2xl font-semibold tracking-wider tabular-nums text-ink-primary">
           {timeStr || "12:00"}

@@ -56,7 +56,7 @@ export const ComicArtCarouselWidget: React.FC = () => {
   const current = COMICS_CAROUSEL[index];
 
   return (
-    <div className="w-full h-full bg-surface-card/60 backdrop-blur-md border border-surface-border rounded-2xl p-3 shadow-sm flex flex-col justify-between">
+    <div className="plate-mat flex h-full w-full flex-col justify-between rounded-plate bg-surface-card p-3">
       <div className="flex items-center justify-between mb-2 px-1">
         <div className="flex items-center gap-2">
           <CloverIcon className="w-4 h-4 text-pastel-frog" />
@@ -69,7 +69,7 @@ export const ComicArtCarouselWidget: React.FC = () => {
         </span>
       </div>
 
-      <div className="flex-1 w-full rounded-xl overflow-hidden shadow-inner flex items-center justify-center">
+      <div className="flex w-full flex-1 items-center justify-center overflow-hidden rounded-plate shadow-inner">
         {current.svg}
       </div>
     </div>

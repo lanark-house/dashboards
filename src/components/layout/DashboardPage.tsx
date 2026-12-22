@@ -297,7 +297,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       className="w-screen h-screen artistic-background flex items-center justify-center p-3 overflow-hidden select-none touch-manipulation"
     >
       {/* 9:16 Portrait Viewport Container with inset picture frame matte border */}
-      <div className="h-full aspect-[9/16] frame-matte bg-surface-canvas/95 border border-surface-border rounded-3xl shadow-2xl overflow-hidden relative">
+      <div className="h-full aspect-[9/16] frame-matte bg-surface-canvas/95 border border-border-hairline rounded-frame shadow-2xl overflow-hidden relative">
         <StandardFrame>
           {hasUrgentAlert && (
             <div style={alertBandStyle()}>

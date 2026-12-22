@@ -22,7 +22,7 @@ export const DegradedPlaceholder: React.FC<DegradedPlaceholderProps> = ({
     <div
       role="status"
       data-testid="degraded-placeholder"
-      className={`flex flex-col items-center justify-center text-center rounded-2xl border-2 border-dashed border-pastel-lavender bg-pastel-lavender/10 ${
+      className={`flex flex-col items-center justify-center text-center rounded-card border-2 border-dashed border-pastel-lavender bg-surface-degraded ${
         compact ? "gap-1 p-2" : "gap-2 p-4"
       } ${className}`}
     >
@@ -30,7 +30,7 @@ export const DegradedPlaceholder: React.FC<DegradedPlaceholderProps> = ({
       <img
         src="/froggy/icon-sleepy-frog.jpg"
         alt=""
-        className={`rounded-xl object-cover ${compact ? "w-10 h-10" : "w-16 h-16"}`}
+        className={`rounded-plate object-cover ${compact ? "w-10 h-10" : "w-16 h-16"}`}
       />
       <span className="font-sans text-xs font-semibold uppercase tracking-widest text-ink-muted">
         {label}

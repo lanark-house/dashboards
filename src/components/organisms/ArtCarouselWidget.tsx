@@ -51,11 +51,11 @@ export const ArtCarouselWidget: React.FC = () => {
   const current = ARTWORKS[index];
 
   return (
-    <div className="relative w-full h-full rounded-2xl overflow-hidden border border-surface-border bg-surface-canvas/80 shadow-inner flex flex-col justify-between p-3">
+    <div className="plate-mat relative flex h-full w-full flex-col justify-between overflow-hidden rounded-plate bg-surface-card p-3">
       {/* Artwork Canvas */}
-      <div className="relative flex-1 w-full rounded-xl overflow-hidden shadow-sm">
+      <div className="relative w-full flex-1 overflow-hidden rounded-plate shadow-inner">
         {current.svg}
-        <div className="absolute top-3 right-3 bg-surface-canvas/85 backdrop-blur-md px-3 py-1 rounded-full text-[11px] font-serif-display text-ink-primary border border-surface-border flex items-center gap-1.5">
+        <div className="glass-panel absolute top-3 right-3 z-10 flex items-center gap-1.5 rounded-pill border border-border-hairline px-3 py-1 font-serif-display text-[11px] text-ink-glass">
           <CloverIcon className="w-3.5 h-3.5 text-pastel-frog" />
           <span>{current.palette}</span>
         </div>

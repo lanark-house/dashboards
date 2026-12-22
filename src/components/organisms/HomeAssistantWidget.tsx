@@ -119,7 +119,7 @@ export const HomeAssistantWidget: React.FC<{ size?: WidgetSize }> = ({
             {stats.map((stat) => (
               <div
                 key={stat.label}
-                className={`${stat.tint} rounded-xl px-2.5 py-2 border border-surface-border`}
+                className={`${stat.tint} rounded-plate px-2.5 py-2 border border-border-hairline`}
               >
                 <div className="font-sans text-[10px] uppercase tracking-widest text-pastel-frog-deep font-semibold">
                   {stat.label}

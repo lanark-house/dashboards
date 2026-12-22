@@ -26,10 +26,14 @@ interface PersonalData {
   };
 }
 
-const CARD_CLASS =
-  "bg-surface-card/60 backdrop-blur-md border border-surface-border rounded-2xl p-4 flex flex-col justify-between shadow-sm overflow-hidden min-h-0 min-w-0";
+const NOTES_CARD_CLASS =
+  "surface-card p-4 flex flex-col justify-between overflow-hidden min-h-0 min-w-0";
+const MEDIA_CARD_CLASS =
+  "froggy-glass-card p-4 flex flex-col justify-between overflow-hidden min-h-0 min-w-0";
 const LABEL_CLASS =
   "font-sans text-xs uppercase tracking-widest text-ink-muted font-semibold";
+const MEDIA_LABEL_CLASS =
+  "font-sans text-xs uppercase tracking-widest text-ink-glass-muted font-semibold";
 
 export const SecondaryInfoWidget: React.FC = () => {
   const [data, setData] = useState<PersonalData | null>(null);
@@ -70,12 +74,12 @@ export const SecondaryInfoWidget: React.FC = () => {
   return (
     <div className="w-full h-full grid grid-cols-2 gap-3">
       {/* Shared Reminders */}
-      <div className={CARD_CLASS}>
+      <div className={NOTES_CARD_CLASS}>
         <div className="flex items-center justify-between mb-1">
           <span className={LABEL_CLASS}>
             Shared Notes
           </span>
-          <span className="text-[10px] bg-pastel-frog/20 text-pastel-frog-deep px-2 py-0.5 rounded-full font-semibold">
+          <span className="text-[10px] bg-pastel-frog/20 text-pastel-frog-deep px-2 py-0.5 rounded-pill font-semibold">
             {data.reminders.length} Active
           </span>
         </div>
@@ -92,9 +96,9 @@ export const SecondaryInfoWidget: React.FC = () => {
       </div>
 
       {/* Now Playing Music */}
-      <div className={CARD_CLASS}>
+      <div className={MEDIA_CARD_CLASS}>
         <div className="flex items-center justify-between">
-          <span className={LABEL_CLASS}>
+          <span className={MEDIA_LABEL_CLASS}>
             Now Playing
           </span>
           <div className="flex gap-1 items-end h-3">
@@ -104,14 +108,14 @@ export const SecondaryInfoWidget: React.FC = () => {
           </div>
         </div>
         <div>
-          <div className="font-serif-display text-lg text-ink-primary font-semibold truncate">
+          <div className="font-serif-display text-lg text-ink-glass font-semibold truncate">
             {data.nowPlaying.title}
           </div>
-          <div className="font-sans text-xs text-ink-muted truncate">
+          <div className="font-sans text-xs text-ink-glass-muted truncate">
             {data.nowPlaying.artist}
           </div>
         </div>
-        <div className="font-sans text-[11px] text-pastel-terracotta font-medium border-t border-surface-border pt-1.5 truncate">
+        <div className="font-sans text-[11px] text-pastel-terracotta font-medium border-t border-border-hairline pt-1.5 truncate">
           {data.nowPlaying.album}
         </div>
       </div>
