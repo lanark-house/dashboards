@@ -85,6 +85,39 @@ export const FORECAST_HOLD_MS = 6 * 60 * 60_000;
 export const FORECAST_RETRY_MS = 15_000;
 /** How often the grid re-reads its data. State changes arrive sooner
  * over the live stream; this covers whatever the stream misses. */
+export interface CommunityEventSourceConfig {
+  id: string;
+  /** Geography label: shown on the Row 4 card and stamped on
+   * every event the source contributes, so the card never implies
+   * a wider catchment than the feed actually covers. */
+  label: string;
+  url: string;
+  format: "trumba-rss";
+}
+
+/** Row 4, right: the community event sources the server-side
+ * aggregator (/api/community-events) merges into one feed. Adding
+ * a source is one entry here — the card renders the merged feed
+ * and does not change. The Calgary entry is the City of Calgary's
+ * own calendar, published by Trumba as public RSS (dashboards#25
+ * research; no key). */
+export const COMMUNITY_EVENT_SOURCES: CommunityEventSourceConfig[] = [
+  {
+    id: "calgary-trumba",
+    label: "Calgary",
+    url: "https://www.trumba.com/calendars/map-feeds.rss",
+    format: "trumba-rss",
+  },
+];
+
+/** How often the community events card re-reads the aggregator. */
+export const COMMUNITY_EVENTS_POLL_MS = 15 * 60_000;
+/** Events the aggregator returns, soonest start first. */
+export const COMMUNITY_EVENTS_LIMIT = 12;
+/** Events the Row 4 card renders at once. */
+export const COMMUNITY_EVENTS_DISPLAY = 4;
+
+/** How often the grid re-reads Home Assistant. */
 export const GRID_POLL_MS = 30_000;
 /** A Frigate tile's live view refreshes at 1 Hz, so brief events are
  * visible as they happen. Only these tiles do: the traffic stills come
