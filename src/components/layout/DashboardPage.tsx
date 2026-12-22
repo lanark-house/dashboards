@@ -27,6 +27,9 @@ import {
   type EphemeralWidget,
 } from "../../lib/ephemeral/widget";
 import { ThemeProvider } from "../providers/ThemeProvider";
+import { WidgetErrorBoundary } from "../templates/WidgetErrorBoundary";
+import type { LayoutInput } from "../../lib/grid/types";
+import type { Season, WeatherTheme } from "../../lib/theme/resolver";
 
 interface PersonalData {
   weather: {
@@ -58,7 +61,24 @@ function sizeForRect(rect: GridRect): WidgetSize {
   return "small";
 }
 
-export const DashboardPage: React.FC = () => {
+interface DashboardPageProps {
+  /** Theme overrides, forwarded to the ThemeProvider. Storybook and
+   * kiosk diagnostics use them to pin a scene; the live page leaves
+   * them unset and resolves the theme from the weather and clock. */
+  seasonOverride?: Season | null;
+  weatherOverride?: WeatherTheme | null;
+  isNight?: boolean;
+  /** Layout to solve instead of the default; a sparse layout leaves
+   * the dynamic zone to the photo-frame backfill. */
+  layout?: LayoutInput;
+}
+
+export const DashboardPage: React.FC<DashboardPageProps> = ({
+  seasonOverride,
+  weatherOverride,
+  isNight,
+  layout: layoutProp,
+}) => {
   const [personalData, setPersonalData] = useState<PersonalData | null>(null);
   const [alerts, setAlerts] = useState<UrgentAlert[]>([]);
   const [ephemeralWidgets, setEphemeralWidgets] = useState<EphemeralWidget[]>(
@@ -118,7 +138,41 @@ export const DashboardPage: React.FC = () => {
     };
   }, []);
 
+  // Kiosk hardening: the display is unattended, so page zoom gestures
+  // and double-tap zoom are disabled at the document level while the
+  // page is mounted. Text selection and the context menu are handled
+  // on the root element below.
+  useEffect(() => {
+    const preventCtrlWheelZoom = (event: WheelEvent) => {
+      if (event.ctrlKey) event.preventDefault();
+    };
+    const preventGestureZoom = (event: Event) => {
+      event.preventDefault();
+    };
+    const preventPinchZoom = (event: TouchEvent) => {
+      if (event.touches.length > 1) event.preventDefault();
+    };
+    const preventDoubleTapZoom = (event: Event) => {
+      event.preventDefault();
+    };
+    document.addEventListener("wheel", preventCtrlWheelZoom, {
+      passive: false,
+    });
+    document.addEventListener("gesturestart", preventGestureZoom);
+    document.addEventListener("touchmove", preventPinchZoom, {
+      passive: false,
+    });
+    document.addEventListener("dblclick", preventDoubleTapZoom);
+    return () => {
+      document.removeEventListener("wheel", preventCtrlWheelZoom);
+      document.removeEventListener("gesturestart", preventGestureZoom);
+      document.removeEventListener("touchmove", preventPinchZoom);
+      document.removeEventListener("dblclick", preventDoubleTapZoom);
+    };
+  }, []);
+
   const hasUrgentAlert = alerts.length > 0;
+  const baseLayout = layoutProp ?? DEFAULT_LAYOUT;
   // Active ephemeral widgets join the dynamic zone as solver specs,
   // ahead of the photo-frame backfill: the solver places them in the
   // remaining rows and the backfill re-packs around them, reclaiming
@@ -126,14 +180,14 @@ export const DashboardPage: React.FC = () => {
   const layout = useMemo(
     () =>
       solveLayout({
-        ...DEFAULT_LAYOUT,
+        ...baseLayout,
         hasUrgentAlert,
         dynamicWidgets: [
-          ...DEFAULT_LAYOUT.dynamicWidgets,
+          ...baseLayout.dynamicWidgets,
           ...ephemeralWidgets.map(toDynamicSpec),
         ],
       }),
-    [hasUrgentAlert, ephemeralWidgets],
+    [baseLayout, hasUrgentAlert, ephemeralWidgets],
   );
   const backfillTiles = useMemo(
     () => packBackfill(layout.emptyRects),
@@ -182,8 +236,16 @@ export const DashboardPage: React.FC = () => {
   };
 
   return (
-    <ThemeProvider weatherCondition={personalData?.weather.condition ?? null}>
-    <main className="w-screen h-screen artistic-background flex items-center justify-center p-3 overflow-hidden">
+    <ThemeProvider
+      weatherCondition={personalData?.weather.condition ?? null}
+      seasonOverride={seasonOverride ?? null}
+      weatherOverride={weatherOverride ?? null}
+      isNight={isNight}
+    >
+    <main
+      onContextMenu={(event) => event.preventDefault()}
+      className="w-screen h-screen artistic-background flex items-center justify-center p-3 overflow-hidden select-none touch-manipulation"
+    >
       {/* 9:16 Portrait Viewport Container with inset picture frame matte border */}
       <div className="h-full aspect-[9/16] frame-matte bg-surface-canvas/95 border border-surface-border rounded-3xl shadow-2xl overflow-hidden relative">
         <StandardFrame>
@@ -193,14 +255,16 @@ export const DashboardPage: React.FC = () => {
               style={rectStyle(placement.rect)}
               className="overflow-hidden"
             >
-              {placement.zone === "alert" ? (
-                <UrgentAlertBanner
-                  alert={alerts[0]}
-                  additionalCount={alerts.length - 1}
-                />
-              ) : (
-                renderWidget(placement.widgetId, placement.rect)
-              )}
+              <WidgetErrorBoundary name={placement.widgetId}>
+                {placement.zone === "alert" ? (
+                  <UrgentAlertBanner
+                    alert={alerts[0]}
+                    additionalCount={alerts.length - 1}
+                  />
+                ) : (
+                  renderWidget(placement.widgetId, placement.rect)
+                )}
+              </WidgetErrorBoundary>
             </div>
           ))}
           {backfillTiles.map((tile, i) => (
@@ -209,7 +273,9 @@ export const DashboardPage: React.FC = () => {
               style={rectStyle(tile.rect)}
               className="overflow-hidden"
             >
-              <PhotoFrameWidget photos={photos} seed={i} />
+              <WidgetErrorBoundary name="photo-backfill">
+                <PhotoFrameWidget photos={photos} seed={i} />
+              </WidgetErrorBoundary>
             </div>
           ))}
         </StandardFrame>
