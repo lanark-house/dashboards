@@ -27,7 +27,7 @@ interface PersonalData {
 }
 
 const CARD_CLASS =
-  "bg-surface-card/60 backdrop-blur-md border border-surface-border rounded-2xl p-4 flex flex-col justify-between shadow-sm";
+  "bg-surface-card/60 backdrop-blur-md border border-surface-border rounded-2xl p-4 flex flex-col justify-between shadow-sm overflow-hidden min-h-0 min-w-0";
 const LABEL_CLASS =
   "font-sans text-xs uppercase tracking-widest text-ink-muted font-semibold";
 
@@ -79,7 +79,7 @@ export const SecondaryInfoWidget: React.FC = () => {
             {data.reminders.length} Active
           </span>
         </div>
-        <div className="space-y-1.5 overflow-hidden flex-1 justify-center flex flex-col">
+        <div className="space-y-1.5 overflow-hidden flex-1 min-h-0 justify-center flex flex-col">
           {data.reminders.map((item) => (
             <div key={item.id} className="flex items-center gap-2 text-xs">
               <div className={`w-2 h-2 rounded-full ${item.completed ? "bg-pastel-frog-deep" : "bg-pastel-terracotta"}`} />
