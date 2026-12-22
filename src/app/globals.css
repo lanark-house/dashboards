@@ -30,6 +30,8 @@
   --pastel-frog: #A8C3A0;
   --pastel-frog-deep: #5C6F5D;
   --pastel-sun: #F2D492;
+  --pastel-sun-deep: #B57F35;
+  --ink-on-accent: #FFFFFF;
   --pastel-sky: #A9C7DE;
   --pastel-lavender: #C5B8E3;
   --pastel-peach: #F4C6A5;
@@ -48,6 +50,8 @@
   --color-pastel-frog: var(--pastel-frog);
   --color-pastel-frog-deep: var(--pastel-frog-deep);
   --color-pastel-sun: var(--pastel-sun);
+  --color-pastel-sun-deep: var(--pastel-sun-deep);
+  --color-ink-on-accent: var(--ink-on-accent);
   --color-pastel-sky: var(--pastel-sky);
   --color-pastel-lavender: var(--pastel-lavender);
   --color-pastel-peach: var(--pastel-peach);
@@ -123,6 +127,7 @@
   --pastel-frog: #7FA374;
   --pastel-frog-deep: #A9C6A2;
   --pastel-sun: #C9A44E;
+  --pastel-sun-deep: #D9A05B;
   --pastel-sky: #6E93B3;
   --pastel-lavender: #9383BC;
   --pastel-peach: #C98F66;

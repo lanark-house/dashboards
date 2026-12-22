@@ -50,8 +50,8 @@ export const PhotoFrameWidget: React.FC<PhotoFrameWidgetProps> = ({
         width: "100%",
         height: "100%",
         boxSizing: "border-box",
-        backgroundColor: "#FFFDF8",
-        border: "1px solid rgba(44, 53, 49, 0.18)",
+        backgroundColor: "var(--surface-card)",
+        border: "1px solid var(--surface-border)",
         borderRadius: "0.75rem",
         padding: "0.55rem",
         boxShadow: "0 4px 14px -4px rgba(44, 53, 49, 0.18)",
@@ -66,7 +66,7 @@ export const PhotoFrameWidget: React.FC<PhotoFrameWidgetProps> = ({
           minHeight: 0,
           borderRadius: "0.4rem",
           overflow: "hidden",
-          backgroundColor: "#F5F2EB",
+          backgroundColor: "var(--surface-canvas)",
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -96,7 +96,7 @@ export const PhotoFrameWidget: React.FC<PhotoFrameWidgetProps> = ({
           style={{
             fontSize: "0.92rem",
             fontWeight: 600,
-            color: "#2C3531",
+            color: "var(--ink-primary)",
             whiteSpace: "nowrap",
             overflow: "hidden",
             textOverflow: "ellipsis",
@@ -109,7 +109,7 @@ export const PhotoFrameWidget: React.FC<PhotoFrameWidgetProps> = ({
             fontSize: "0.62rem",
             letterSpacing: "0.12em",
             textTransform: "uppercase",
-            color: "#7A8B7B",
+            color: "var(--ink-muted)",
             whiteSpace: "nowrap",
           }}
         >

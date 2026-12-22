@@ -12,21 +12,21 @@ const SEVERITY_STYLES: Record<
   { background: string; border: string; badge: string; label: string }
 > = {
   critical: {
-    background: "rgba(200, 109, 81, 0.22)",
-    border: "#C86D51",
-    badge: "#C86D51",
+    background: "color-mix(in srgb, var(--pastel-terracotta) 22%, transparent)",
+    border: "var(--pastel-terracotta)",
+    badge: "var(--pastel-terracotta)",
     label: "Critical",
   },
   warning: {
-    background: "rgba(232, 183, 124, 0.28)",
-    border: "#D9A05B",
-    badge: "#B57F35",
+    background: "color-mix(in srgb, var(--pastel-sun) 28%, transparent)",
+    border: "var(--pastel-sun-deep)",
+    badge: "var(--pastel-sun-deep)",
     label: "Warning",
   },
   info: {
-    background: "rgba(142, 164, 131, 0.22)",
-    border: "#7A8B7B",
-    badge: "#7A8B7B",
+    background: "color-mix(in srgb, var(--pastel-frog) 22%, transparent)",
+    border: "var(--pastel-frog-deep)",
+    badge: "var(--pastel-frog-deep)",
     label: "Notice",
   },
 };
@@ -97,7 +97,7 @@ export const UrgentAlertBanner: React.FC<UrgentAlertBannerProps> = ({
           <span
             style={{
               backgroundColor: styles.badge,
-              color: "#FFFFFF",
+              color: "var(--ink-on-accent)",
               borderRadius: "999px",
               padding: "0.15rem 0.6rem",
               fontSize: "0.72rem",
@@ -117,17 +117,17 @@ export const UrgentAlertBanner: React.FC<UrgentAlertBannerProps> = ({
                 fontSize: "0.72rem",
                 fontWeight: 600,
                 letterSpacing: "0.05em",
-                color: "#2C3531",
+                color: "var(--ink-primary)",
               }}
             >
               {alert.source}
             </span>
           )}
-          <span style={{ fontSize: "0.8rem", color: "#2C3531", opacity: 0.75 }}>
+          <span style={{ fontSize: "0.8rem", color: "var(--ink-primary)", opacity: 0.75 }}>
             {timeLabel}
           </span>
           {additionalCount > 0 && (
-            <span style={{ fontSize: "0.8rem", fontWeight: 600, color: "#2C3531" }}>
+            <span style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--ink-primary)" }}>
               +{additionalCount} more
             </span>
           )}
@@ -137,7 +137,7 @@ export const UrgentAlertBanner: React.FC<UrgentAlertBannerProps> = ({
           style={{
             fontSize: "1.6rem",
             fontWeight: 600,
-            color: "#2C3531",
+            color: "var(--ink-primary)",
             lineHeight: 1.15,
             marginTop: "0.35rem",
           }}
@@ -148,7 +148,7 @@ export const UrgentAlertBanner: React.FC<UrgentAlertBannerProps> = ({
           <div
             style={{
               fontSize: "0.95rem",
-              color: "#2C3531",
+              color: "var(--ink-primary)",
               opacity: 0.85,
               marginTop: "0.2rem",
               overflow: "hidden",

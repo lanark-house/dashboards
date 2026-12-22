@@ -32,7 +32,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${cormorant.variable} ${playfair.variable} ${jakarta.variable}`}>
-      <body className="antialiased bg-[#F5F2EB] text-[#2C3531] font-sans select-none overflow-hidden min-h-screen">
+      <body className="antialiased bg-surface-canvas text-ink-primary font-sans select-none overflow-hidden min-h-screen">
         {children}
       </body>
     </html>
