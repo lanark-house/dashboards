@@ -1,6 +1,6 @@
 import React from "react";
 
-export const CloverIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5 text-[#8EA483]" }) => (
+export const CloverIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5 text-pastel-frog" }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor">
     {/* Four heart-shaped clover leaves with stem */}
     <path d="M12 11.5C10.5 8.5 7 8 5.5 9.5C4 11 4.5 14.5 7.5 16C9 14.5 11.5 13 12 11.5Z" />
@@ -14,15 +14,15 @@ export const CloverIcon: React.FC<{ className?: string }> = ({ className = "w-5 
 export const OrnamentalDivider: React.FC<{ title?: string; className?: string }> = ({ title, className = "" }) => {
   return (
     <div className={`flex items-center justify-center gap-3 my-2 ${className}`}>
-      <div className="h-px flex-1 bg-gradient-to-r from-transparent via-[#7A8B7B]/30 to-[#7A8B7B]/60" />
-      <CloverIcon className="w-4 h-4 text-[#8EA483] opacity-80" />
+      <div className="h-px flex-1 bg-gradient-to-r from-transparent via-pastel-frog/30 to-pastel-frog/60" />
+      <CloverIcon className="w-4 h-4 text-pastel-frog opacity-80" />
       {title && (
-        <span className="font-serif-display text-sm tracking-widest text-[#7A8B7B] uppercase px-1">
+        <span className="font-serif-display text-sm tracking-widest text-ink-muted uppercase px-1">
           {title}
         </span>
       )}
-      {title && <CloverIcon className="w-4 h-4 text-[#8EA483] opacity-80" />}
-      <div className="h-px flex-1 bg-gradient-to-l from-transparent via-[#7A8B7B]/30 to-[#7A8B7B]/60" />
+      {title && <CloverIcon className="w-4 h-4 text-pastel-frog opacity-80" />}
+      <div className="h-px flex-1 bg-gradient-to-l from-transparent via-pastel-frog/30 to-pastel-frog/60" />
     </div>
   );
 };

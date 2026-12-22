@@ -1,4 +1,5 @@
 import React from "react";
+import { DegradedPlaceholder } from "../atoms/DegradedPlaceholder";
 
 interface SparklineProps {
   data: number[];
@@ -9,11 +10,13 @@ interface SparklineProps {
 
 export const Sparkline: React.FC<SparklineProps> = ({
   data,
-  color = "#10b981",
+  color = "var(--pastel-frog)",
   height = 36,
   className = "",
 }) => {
-  if (!data || data.length < 2) return null;
+  if (!data || data.length < 2 || data.some((val) => !Number.isFinite(val))) {
+    return <DegradedPlaceholder compact className={className} />;
+  }
 
   const min = Math.min(...data);
   const max = Math.max(...data);

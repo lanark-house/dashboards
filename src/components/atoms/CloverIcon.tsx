@@ -1,6 +1,6 @@
 import React from "react";
 
-export const CloverIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5 text-[#8EA483]" }) => (
+export const CloverIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5 text-pastel-frog" }) => (
   <svg className={`shrink-0 ${className}`} viewBox="0 0 24 24" fill="currentColor">
     <path d="M12 10.5C10.8 7.8 7.5 7.2 6.2 8.6C4.8 10 5.2 13 7.8 14.2C9.2 13 11.2 11.8 12 10.5Z" />
     <path d="M13.5 12C16.2 10.8 16.8 7.5 15.4 6.2C14 4.8 11 5.2 9.8 7.8C11 9.2 12.2 11.2 13.5 12Z" />

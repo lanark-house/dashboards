@@ -1,6 +1,6 @@
 import React from "react";
 
-export const Spinner: React.FC<{ className?: string }> = ({ className = "w-5 h-5 text-indigo-400" }) => {
+export const Spinner: React.FC<{ className?: string }> = ({ className = "w-5 h-5 text-pastel-lavender" }) => {
   return (
     <svg
       className={`animate-spin ${className}`}

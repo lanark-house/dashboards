@@ -10,13 +10,13 @@ export const Card: React.FC<CardProps> = ({ children, className = "", style }) =
   return (
     <div
       style={{
-        backgroundColor: "rgba(255, 255, 255, 0.65)",
-        borderColor: "rgba(122, 139, 123, 0.25)",
+        backgroundColor: "color-mix(in srgb, var(--surface-card) 65%, transparent)",
+        borderColor: "var(--surface-border)",
         borderWidth: "1px",
         borderStyle: "solid",
         borderRadius: "1rem",
         padding: "1.25rem",
-        boxShadow: "0 4px 20px -2px rgba(44, 53, 49, 0.05)",
+        boxShadow: "0 4px 20px -2px rgb(0 0 0 / 0.06)",
         backdropFilter: "blur(8px)",
         display: "flex",
         flexDirection: "column",
