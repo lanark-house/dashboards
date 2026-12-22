@@ -7,11 +7,11 @@ metadata:
     app.kubernetes.io/name: dashboards
 data:
   # Home Assistant's in-cluster Service address. The Service serves TLS
-  # on 443 with the assistant.sparksis.com certificate, so callers verify
-  # the connection against that identity (HOME_ASSISTANT_TLS_SERVERNAME),
-  # the same validation the Gateway's BackendTLSPolicy applies.
+  # on 443 with a certificate whose identity is assistant.lanark.house,
+  # so callers verify the connection against that identity
+  # (HOME_ASSISTANT_TLS_SERVERNAME).
   HOME_ASSISTANT_URL: "https://homeassistant.home.svc"
-  HOME_ASSISTANT_TLS_SERVERNAME: "assistant.sparksis.com"
+  HOME_ASSISTANT_TLS_SERVERNAME: "assistant.lanark.house"
   # The alert store persists to this JSON file when the variable is set.
   # The path is container-local, so stored alerts last for the pod's
   # lifetime; the store starts empty when the file is absent.
