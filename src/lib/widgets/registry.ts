@@ -9,6 +9,7 @@ import { EphemeralAgentWidget } from "../../components/organisms/EphemeralAgentW
 import { FinanceWidget } from "../../components/organisms/FinanceWidget";
 import { HeroArtPlate } from "../../components/organisms/HeroArtPlate";
 import { HomeAssistantWidget } from "../../components/organisms/HomeAssistantWidget";
+import { AirQualityWidget } from "../../components/organisms/AirQualityWidget";
 import { OfficeTempWidget } from "../../components/organisms/OfficeTempWidget";
 import { PhotoFrameWidget } from "../../components/organisms/PhotoFrameWidget";
 import { SecondaryInfoWidget } from "../../components/organisms/SecondaryInfoWidget";
@@ -194,6 +195,18 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
   // Home Assistant feed (the climate entity's current temperature).
   // It sits in the bottom status stack beside the comics plate;
   // the full telemetry card lives further up the frame.
+  "air-quality": define({
+    widgetId: "air-quality",
+    component: AirQualityWidget,
+    footprints: [
+      { colSpan: 2, height: 2, minHeight: 1.1, maxHeight: 2 },
+      { colSpan: 3, height: 2 },
+    ],
+    heightBehaviour: "natural",
+    persistence: "persistent",
+    refreshIntervalMs: 300_000,
+    fallback: "degraded-placeholder",
+  }),
   "office-temp": define({
     widgetId: "office-temp",
     component: OfficeTempWidget,
