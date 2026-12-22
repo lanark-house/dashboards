@@ -128,7 +128,7 @@ export const DashboardPage: React.FC = () => {
     <ThemeProvider weatherCondition={personalData?.weather.condition ?? null}>
     <main className="w-screen h-screen artistic-background flex items-center justify-center p-3 overflow-hidden">
       {/* 9:16 Portrait Viewport Container with inset picture frame matte border */}
-      <div className="h-full aspect-[9/16] frame-matte bg-[#F5F2EB]/95 border border-[#2C3531]/20 rounded-3xl shadow-2xl overflow-hidden relative">
+      <div className="h-full aspect-[9/16] frame-matte bg-surface-canvas/95 border border-[#2C3531]/20 rounded-3xl shadow-2xl overflow-hidden relative">
         <StandardFrame>
           {layout.placements.map((placement) => (
             <div
