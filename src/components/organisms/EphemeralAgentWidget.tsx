@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { StandardWidget, type WidgetSize } from "../templates/StandardWidget";
-import { CloverIcon } from "../atoms/CloverIcon";
+import { DashboardIcon } from "../atoms/DashboardIcon";
 import type {
   EphemeralAccent,
   EphemeralSize,
@@ -146,8 +146,9 @@ export const EphemeralAgentWidget: React.FC<EphemeralAgentWidgetProps> = ({
       size={size}
       degraded={widget.kind === "image" && imageFailed}
       icon={
-        <CloverIcon
-          className={`w-4 h-4 ${ACCENT_ICON_CLASS[widget.accent]}`}
+        <DashboardIcon
+          size="md"
+          className={ACCENT_ICON_CLASS[widget.accent]}
         />
       }
     >

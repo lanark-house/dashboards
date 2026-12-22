@@ -1,82 +1,111 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { CloverIcon } from "../atoms/CloverIcon";
 
-const ARTWORKS = [
-  {
-    title: "Morning Light on Muted Botanical Leaves",
-    artist: "Botanical Series No. 4",
-    palette: "Sage & Terracotta",
-    svg: (
-      <svg className="w-full h-full" viewBox="0 0 600 400" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect width="600" height="400" className="fill-surface-canvas" />
-        <circle cx="450" cy="120" r="100" className="fill-pastel-terracotta" opacity="0.35" />
-        <circle cx="150" cy="300" r="140" className="fill-pastel-frog-deep" opacity="0.3" />
-        <path d="M200 350 C 250 200, 350 150, 480 80" className="stroke-ink-primary" strokeWidth="4" strokeLinecap="round" />
-        <path d="M280 250 C 320 230, 360 210, 380 180" className="stroke-pastel-frog-deep" strokeWidth="3" strokeLinecap="round" />
-        <path d="M220 300 Q 260 270 300 290" className="fill-pastel-frog" opacity="0.7" />
-        <path d="M320 210 Q 370 170 410 200" className="fill-pastel-terracotta" opacity="0.6" />
-        <path d="M400 130 Q 450 90 490 120" className="fill-pastel-frog" opacity="0.8" />
-      </svg>
-    ),
-  },
-  {
-    title: "Terracotta Sunset Wash over Soft Hills",
-    artist: "Minimalist Landscape No. 12",
-    palette: "Warm Linen & Pastel",
-    svg: (
-      <svg className="w-full h-full" viewBox="0 0 600 400" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect width="600" height="400" className="fill-surface-canvas" />
-        <circle cx="300" cy="180" r="85" className="fill-pastel-terracotta" opacity="0.4" />
-        <path d="M0 320 Q 150 240 300 290 T 600 250 L 600 400 L 0 400 Z" className="fill-pastel-frog-deep" opacity="0.5" />
-        <path d="M0 360 Q 200 300 400 340 T 600 310 L 600 400 L 0 400 Z" className="fill-ink-primary" opacity="0.3" />
-        <path d="M100 200 Q 120 180 140 200" className="stroke-ink-primary" strokeWidth="2" strokeLinecap="round" />
-        <path d="M160 190 Q 175 175 190 190" className="stroke-ink-primary" strokeWidth="2" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-];
+import type { ArtworkPlacardCopy } from "../../lib/artwork/assign";
+import type { PhotoEntry } from "../../lib/photos/catalog";
+import { ArtPlacard } from "../molecules/ArtPlacard";
+import { useArtworkAssignment } from "../providers/ArtworkProvider";
 
+/** The gallery's botanical series exists as a placard: the plates
+ * are not in the collection yet, so the series is carried as text —
+ * honestly labelled — alongside the real Froggy plates. */
+export const BOTANICAL_PLACARD: ArtworkPlacardCopy = {
+  title: "Botanical Series No. 4",
+  series: "Gallery Plate · Pending",
+  note: "The botanical plates are still being prepared for the wall; this placard holds their place in the series.",
+};
+
+type Slide =
+  | { kind: "artwork"; entry: PhotoEntry }
+  | { kind: "placard"; placard: ArtworkPlacardCopy };
+
+const ROTATE_MS = 12_000;
+
+/**
+ * The gallery plate: a slow carousel over the Froggy plates the
+ * render-cycle assignment gave this slot — never a plate the hero
+ * or a photo frame is already showing — closing with the Botanical
+ * Series placard. When the pool cannot cover the slot, the placard
+ * is the only slide.
+ */
 export const ArtCarouselWidget: React.FC = () => {
+  const assignment = useArtworkAssignment("art-carousel");
   const [index, setIndex] = useState(0);
+  const [failedIds, setFailedIds] = useState<ReadonlySet<string>>(new Set());
+
+  const entries =
+    assignment?.kind === "artwork"
+      ? assignment.entries.filter((entry) => !failedIds.has(entry.id))
+      : [];
+  const slides: Slide[] = [
+    ...entries.map((entry): Slide => ({ kind: "artwork", entry })),
+    { kind: "placard", placard: BOTANICAL_PLACARD },
+  ];
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setIndex((prev) => (prev + 1) % ARTWORKS.length);
-    }, 12000);
-    return () => clearInterval(interval);
-  }, []);
+    if (slides.length <= 1) return;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    const timer = setInterval(
+      () => setIndex((i) => (i + 1) % slides.length),
+      ROTATE_MS,
+    );
+    return () => clearInterval(timer);
+  }, [slides.length]);
 
-  const current = ARTWORKS[index];
+  const current = slides[index % slides.length];
 
   return (
-    <div className="plate-mat relative flex h-full w-full flex-col justify-between overflow-hidden rounded-plate bg-surface-card p-3">
-      {/* Artwork Canvas */}
-      <div className="relative w-full flex-1 overflow-hidden rounded-plate shadow-inner">
-        {current.svg}
-        <div className="glass-panel absolute top-3 right-3 z-10 flex items-center gap-1.5 rounded-pill border border-border-hairline px-3 py-1 font-serif-display text-[11px] text-ink-glass">
-          <CloverIcon className="w-3.5 h-3.5 text-pastel-frog" />
-          <span>{current.palette}</span>
-        </div>
+    <div
+      data-testid="art-carousel"
+      className="plate-mat relative flex h-full w-full flex-col justify-between overflow-hidden rounded-plate bg-surface-card p-3"
+    >
+      <div className="relative min-h-0 w-full flex-1 overflow-hidden rounded-plate shadow-inner">
+        {current.kind === "artwork" ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            key={current.entry.id}
+            src={current.entry.src}
+            alt={current.entry.title}
+            onError={() =>
+              setFailedIds((prev) => new Set(prev).add(current.entry.id))
+            }
+            className="absolute inset-0 block h-full w-full object-cover"
+          />
+        ) : (
+          <ArtPlacard
+            {...current.placard}
+            className="absolute inset-0"
+          />
+        )}
       </div>
 
-      {/* Artwork Details Footer */}
-      <div className="flex items-center justify-between pt-2 px-1">
+      <div className="flex items-center justify-between px-1 pt-2">
         <div>
-          <h4 className="font-serif-display text-base text-ink-primary font-semibold tracking-wide">
-            {current.title}
+          <h4 className="font-serif-display text-base font-semibold tracking-wide text-ink-primary">
+            {current.kind === "artwork"
+              ? current.entry.title
+              : current.placard.title}
           </h4>
-          <p className="font-sans text-xs text-ink-muted uppercase tracking-wider">
-            {current.artist}
+          <p className="font-sans text-xs uppercase tracking-wider text-ink-muted">
+            {current.kind === "artwork"
+              ? current.entry.series
+              : current.placard.series}
           </p>
         </div>
         <div className="flex gap-1.5">
-          {ARTWORKS.map((_, i) => (
+          {slides.map((slide, i) => (
             <div
-              key={i}
+              key={slide.kind === "artwork" ? slide.entry.id : "placard"}
               className={`h-1.5 rounded-full transition-all duration-500 ${
-                i === index ? "w-5 bg-pastel-terracotta" : "w-1.5 bg-pastel-frog-deep/40"
+                i === index % slides.length
+                  ? "w-5 bg-pastel-terracotta"
+                  : "w-1.5 bg-pastel-frog-deep/40"
               }`}
             />
           ))}

@@ -14,6 +14,24 @@ export function heroImageFor(weatherTheme: WeatherTheme): string {
   return FROGGY_HERO_IMAGES[weatherTheme];
 }
 
+/** The artwork-catalog id of each theme's hero image. The artwork
+ * assignment holds this id out of every other slot's pool while the
+ * hero plate is on screen, so the hero's plate never repeats in a
+ * photo frame or the gallery. */
+export const FROGGY_HERO_ARTWORK_IDS: Record<WeatherTheme, string> = {
+  clear: "froggy-sunrise-chronos",
+  "partly-cloudy": "froggy-wind",
+  overcast: "froggy-fog",
+  rain: "froggy-rain-flat",
+  snow: "froggy-snow-flat",
+  storm: "froggy-thunderstorm-flat",
+  night: "froggy-night-flat",
+};
+
+export function heroArtworkIdFor(weatherTheme: WeatherTheme): string {
+  return FROGGY_HERO_ARTWORK_IDS[weatherTheme];
+}
+
 const CAPTIONS: Record<WeatherTheme, Partial<Record<Season, string>>> = {
   clear: {
     spring: "Bright blossoms by the pond",
