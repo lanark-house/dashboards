@@ -9,7 +9,8 @@ ARG BOOTC_BASE=ghcr.io/lanark-house/chromium.bootc:45@sha256:3602198f52737b78434
 FROM ${BOOTC_BASE}
 
 # Install the Cage Wayland compositor, the Mesa GL/Vulkan
-# drivers for the Pi's V3D GPU, and essential fonts. Weak
+# drivers for the Pi's V3D GPU, v4l-utils for HDMI CEC control
+# of the panel (cec-ctl), and essential fonts. Weak
 # dependencies stay off: their packages (desktop portals,
 # pipewire, geoclue) are not used by the kiosk and only add layer
 # size.
@@ -18,6 +19,7 @@ RUN dnf -y --setopt=install_weak_deps=False install \
       mesa-dri-drivers \
       mesa-vulkan-drivers \
       wlr-randr \
+      v4l-utils \
       dejavu-sans-fonts \
       podman \
     && dnf clean all
