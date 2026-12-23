@@ -25,6 +25,7 @@ export const HackerNewsWidget: React.FC<{ size?: WidgetSize }> = ({
 }) => {
   const [data, setData] = useState<HackerNewsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [nowSeconds, setNowSeconds] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -32,7 +33,10 @@ export const HackerNewsWidget: React.FC<{ size?: WidgetSize }> = ({
       try {
         const res = await fetch("/api/hacker-news");
         const json = await res.json();
-        if (!cancelled && json.data) setData(json.data);
+        if (!cancelled && json.data) {
+          setNowSeconds(Math.floor(Date.now() / 1000));
+          setData(json.data);
+        }
       } catch {
         // Keep the last known data; the next poll retries.
       } finally {
@@ -49,7 +53,6 @@ export const HackerNewsWidget: React.FC<{ size?: WidgetSize }> = ({
 
   const degraded = !loading && data === null;
   const shown = data ? data.stories.slice(0, SHOWN) : [];
-  const nowSeconds = Math.floor(Date.now() / 1000);
 
   return (
     <StandardWidget
