@@ -35,7 +35,8 @@ function round(value: number | null): string {
  * casing, and the four-step daily forecast strip along the base.
  * A tear-off calendar badge (month over day of the month, read
  * from the feed's fetch instant) sits at the top right of the
- * dailies strip.
+ * dailies strip, styled after the calendar emoji: a red header
+ * band carrying the month over a white page carrying the day.
  */
 export const WeatherCard: React.FC<{ data: GridData | null }> = ({ data }) => {
   const calendar = data
@@ -109,13 +110,15 @@ export const WeatherCard: React.FC<{ data: GridData | null }> = ({ data }) => {
             )}
             {calendar ? (
               <div
-                className="flex h-[60px] w-[46px] flex-none flex-col items-center overflow-hidden rounded-[var(--inner-radius)] bg-white/10"
+                className="flex h-[60px] w-[46px] flex-none flex-col items-center overflow-hidden rounded-[8px] bg-[#FDFDFC] shadow-[0_2px_6px_rgba(10,18,28,0.35)]"
                 aria-label={`${calendar.month} ${calendar.day}`}
               >
-                <div className="w-full bg-white/15 py-[3px] text-center text-[10px] font-bold uppercase tracking-[0.14em]">
+                <div className="relative w-full bg-[#DE3B32] py-[3px] text-center text-[10px] font-bold uppercase tracking-[0.14em] text-white">
+                  <span className="absolute left-[7px] top-[2px] h-[4px] w-[4px] rounded-full bg-white/90" />
+                  <span className="absolute right-[7px] top-[2px] h-[4px] w-[4px] rounded-full bg-white/90" />
                   {calendar.month}
                 </div>
-                <div className="flex flex-1 items-center text-[26px] font-semibold leading-none tabular-nums">
+                <div className="flex flex-1 items-center text-[26px] font-bold leading-none tabular-nums text-[#23272F]">
                   {calendar.day}
                 </div>
               </div>
