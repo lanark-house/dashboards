@@ -41,24 +41,16 @@ export function formatClock(date: Date): { time: string; date: string } {
   };
 }
 
-const monthFormat = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  timeZone: GRID_TIME_ZONE,
-});
-
 const dayOfMonthFormat = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
   timeZone: GRID_TIME_ZONE,
 });
 
-/** The tear-off calendar badge for the weather card: the month
- * abbreviated and uppercase over the day of the month, the way a
- * calendar page (or the calendar emoji) reads. */
-export function formatCalendarBadge(date: Date): { month: string; day: string } {
-  return {
-    month: monthFormat.format(date).toUpperCase(),
-    day: dayOfMonthFormat.format(date),
-  };
+/** Day of the month ("23") for a forecast step's ISO datetime. */
+export function formatDayOfMonth(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return dayOfMonthFormat.format(date);
 }
 
 /** Short weekday ("Tue") for a forecast step's ISO datetime. */

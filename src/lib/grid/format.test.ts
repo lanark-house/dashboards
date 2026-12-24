@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  formatCalendarBadge,
   formatClock,
+  formatDayOfMonth,
   formatDayShort,
   formatTimePM,
   motionPill,
@@ -23,13 +23,15 @@ describe("formatClock", () => {
   });
 });
 
-describe("formatCalendarBadge", () => {
-  it("renders the Edmonton month and day of the month", () => {
-    expect(formatCalendarBadge(NIGHT)).toEqual({ month: "DEC", day: "21" });
-    expect(formatCalendarBadge(new Date("2026-12-22T20:00:00.000Z"))).toEqual({
-      month: "DEC",
-      day: "22",
-    });
+describe("formatDayOfMonth", () => {
+  it("renders the Edmonton day of the month for a forecast step", () => {
+    expect(formatDayOfMonth("2026-12-22T05:35:00.000Z")).toBe("21");
+    expect(formatDayOfMonth("2026-12-22T20:00:00.000Z")).toBe("22");
+    expect(formatDayOfMonth("2026-12-24T00:00:00-06:00")).toBe("24");
+  });
+
+  it("returns empty for an unparseable datetime", () => {
+    expect(formatDayOfMonth("not-a-date")).toBe("");
   });
 });
 
