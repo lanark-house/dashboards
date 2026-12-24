@@ -41,6 +41,18 @@ export function formatClock(date: Date): { time: string; date: string } {
   };
 }
 
+const dayOfMonthFormat = new Intl.DateTimeFormat("en-US", {
+  day: "numeric",
+  timeZone: GRID_TIME_ZONE,
+});
+
+/** Day of the month ("23") for a forecast step's ISO datetime. */
+export function formatDayOfMonth(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return dayOfMonthFormat.format(date);
+}
+
 /** Short weekday ("Tue") for a forecast step's ISO datetime. */
 export function formatDayShort(iso: string): string {
   const date = new Date(iso);

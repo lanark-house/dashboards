@@ -3,6 +3,7 @@
 import React from "react";
 
 import type { GridData } from "../../lib/home-assistant";
+import { formatDayOfMonth } from "../../lib/grid/format";
 import { UnconfiguredState } from "./UnconfiguredState";
 
 /** The Froggy micro-badge per condition: a real plate from the
@@ -33,8 +34,11 @@ function round(value: number | null): string {
  * Row 2, left: the weather mirror. Current conditions from the
  * Airdrie forecast entity, the day's sunset in the clock's PM
  * casing, and the four-step daily forecast strip along the base.
+ * Each forecast tile carries its day of the month as a small
+ * calendar marker in its top-right corner.
  */
-export const WeatherCard: React.FC<{ data: GridData | null }> = ({ data }) => (
+export const WeatherCard: React.FC<{ data: GridData | null }> = ({ data }) => {
+  return (
   <section
     className="froggy-glass-card flex flex-col"
     style={{ gridColumn: "1 / span 6", gridRow: 2 }}
@@ -83,12 +87,21 @@ export const WeatherCard: React.FC<{ data: GridData | null }> = ({ data }) => (
             {data.weather.forecast.map((step) => (
               <div
                 key={step.datetime}
-                className="rounded-[var(--inner-radius)] bg-white/10 px-2.5 py-2"
+                className="relative rounded-[var(--inner-radius)] bg-white/10 px-2.5 py-2"
               >
+                <span
+                  className="absolute right-2 top-2 flex h-[22px] w-[19px] flex-col items-center overflow-hidden rounded-[4px] border border-white/25 bg-white/5"
+                  aria-hidden="true"
+                >
+                  <span className="h-[5px] w-full bg-white/20" />
+                  <span className="flex flex-1 items-center text-[10px] font-bold leading-none tabular-nums">
+                    {formatDayOfMonth(step.datetime)}
+                  </span>
+                </span>
                 <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--grid-ink-muted)]">
                   {step.dayLabel}
                 </div>
-                <div className="truncate text-[13px] font-medium">
+                <div className="truncate pr-6 text-[13px] font-medium">
                   {step.conditionLabel}
                 </div>
                 <div className="text-[13px] tabular-nums text-[var(--grid-ink-muted)]">
@@ -101,4 +114,5 @@ export const WeatherCard: React.FC<{ data: GridData | null }> = ({ data }) => (
       </>
     )}
   </section>
-);
+  );
+};
