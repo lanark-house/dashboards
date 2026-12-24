@@ -2,7 +2,6 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: dashboards-app
-  namespace: dashboards
 spec:
   image: ghcr.io/lanark-house/dashboards-app
-  interval: 1h
+  interval: 3m

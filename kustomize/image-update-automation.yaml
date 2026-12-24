@@ -2,9 +2,8 @@ apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageUpdateAutomation
 metadata:
   name: dashboards-app
-  namespace: dashboards
 spec:
-  interval: 1h
+  interval: 3m
   sourceRef:
     kind: GitRepository
     name: dashboards
