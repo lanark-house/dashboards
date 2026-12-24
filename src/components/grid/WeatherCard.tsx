@@ -19,7 +19,8 @@ const CONDITION_BADGES: Record<string, string> = {
   lightning: "/froggy/webp/hero-thunderstorm-watercolor.webp",
   "lightning-rainy": "/froggy/webp/hero-thunderstorm-watercolor.webp",
   hail: "/froggy/webp/hero-thunderstorm-watercolor.webp",
-  sunny: "/froggy/webp/hero-sunrise-chronos.webp",
+  sunny: "/froggy/webp/icon-sunny-chronos.webp",
+  partlycloudy: "/froggy/webp/icon-partly-cloudy.webp",
 };
 
 const FALLBACK_BADGE = "/froggy/webp/icon-sleepy-frog.webp";
