@@ -2,7 +2,6 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: dashboards
-  namespace: dashboards
   labels:
     app.kubernetes.io/name: dashboards
 spec:
