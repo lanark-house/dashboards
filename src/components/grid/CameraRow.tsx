@@ -3,7 +3,9 @@
 import React, { useEffect, useRef, useState } from "react";
 
 import type { CameraReading } from "../../lib/home-assistant";
+import { frigateTileMode } from "../../lib/grid/camera-mode";
 import {
+  FRIGATE_EVENT_POLL_MS,
   FRIGATE_STILL_MS,
   FRIGATE_TILES,
   TRAFFIC_STILL_MS,
@@ -47,9 +49,48 @@ const FrigateTile: React.FC<{
 }> = ({ column, reading, now }) => {
   const stamp = useStamp(FRIGATE_STILL_MS);
   const [failed, setFailed] = useState(false);
+  const [event, setEvent] = useState<{
+    eventId: string;
+    startTime: string;
+  } | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const entityId = reading?.entityId;
   const name = reading?.name ?? "Camera";
+
+  // Poll Frigate (via the server route) for the latest person
+  // event. Any failure just leaves the tile on its live still.
+  useEffect(() => {
+    if (!entityId) return;
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const response = await fetch(`/api/cameras/frigate/${entityId}/event`);
+        const payload = (await response.json()) as {
+          status?: string;
+          data?: { eventId: string; startTime: string } | null;
+        };
+        if (!cancelled) {
+          setEvent(payload.status === "success" ? (payload.data ?? null) : null);
+        }
+      } catch {
+        if (!cancelled) setEvent(null);
+      }
+    };
+    void poll();
+    const timer = setInterval(() => void poll(), FRIGATE_EVENT_POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [entityId]);
+
+  const mode = frigateTileMode(event?.startTime ?? null, now.getTime());
+  const src =
+    entityId && mode === "event" && event
+      ? `/api/cameras/frigate/${entityId}/event/snapshot?event=${event.eventId}`
+      : entityId
+        ? `/api/cameras/frigate/${entityId}?t=${stamp}`
+        : null;
 
   // A still that finished (or failed) before hydration never
   // fires its React handlers; reconcile from the element itself.
@@ -57,6 +98,12 @@ const FrigateTile: React.FC<{
     const img = imgRef.current;
     if (img?.complete && img.naturalWidth === 0) setFailed(true);
   }, []);
+
+  // A new source (event snapshot, or the next live still) gets a
+  // fresh chance after an earlier failure.
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   let pill: React.ReactNode = (
     <span className="grid-pill grid-pill--muted">No signal</span>
@@ -80,12 +127,12 @@ const FrigateTile: React.FC<{
 
   return (
     <TileShell column={column} name={name} pill={pill}>
-      {entityId && !failed ? (
+      {src && !failed ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           ref={imgRef}
           className="camera-still"
-          src={`/api/cameras/frigate/${entityId}?t=${stamp}`}
+          src={src}
           alt={`${name} latest still`}
           onError={() => setFailed(true)}
           onLoad={() => setFailed(false)}
@@ -156,9 +203,11 @@ const TrafficTile: React.FC<{
 };
 
 /**
- * Row 3: live vision. Two Frigate stills (proxied from Home
- * Assistant, token server-side) and two public traffic stills.
- * The split is configuration — see lib/grid/config.ts.
+ * Row 3: live vision. Two Frigate tiles — a person event's
+ * snapshot while that event is fresh, otherwise a live still
+ * (proxied from Home Assistant, token server-side) — and two
+ * public traffic stills. The split is configuration — see
+ * lib/grid/config.ts.
  */
 export const CameraRow: React.FC<{
   cameras: CameraReading[];
