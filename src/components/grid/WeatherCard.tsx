@@ -35,8 +35,9 @@ function round(value: number | null): string {
  * casing, and the four-step daily forecast strip along the base.
  * A tear-off calendar badge (month over day of the month, read
  * from the feed's fetch instant) sits at the top right of the
- * dailies strip, styled after the calendar emoji: a red header
- * band carrying the month over a white page carrying the day.
+ * first forecast tile, styled after the calendar emoji: a red
+ * header band carrying the month over a white page carrying
+ * the day.
  */
 export const WeatherCard: React.FC<{ data: GridData | null }> = ({ data }) => {
   const calendar = data
@@ -88,27 +89,37 @@ export const WeatherCard: React.FC<{ data: GridData | null }> = ({ data }) => {
         </div>
         {(data.weather.forecast.length > 0 || calendar) && (
           <div className="mt-auto flex items-start gap-2 pt-3">
-            {data.weather.forecast.length > 0 && (
-              <div className="grid flex-1 grid-cols-4 gap-2">
-                {data.weather.forecast.map((step) => (
+            {data.weather.forecast.map((step, index) => (
+              <React.Fragment key={step.datetime}>
+                <div className="flex-1 rounded-[var(--inner-radius)] bg-white/10 px-2.5 py-2">
+                  <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--grid-ink-muted)]">
+                    {step.dayLabel}
+                  </div>
+                  <div className="truncate text-[13px] font-medium">
+                    {step.conditionLabel}
+                  </div>
+                  <div className="text-[13px] tabular-nums text-[var(--grid-ink-muted)]">
+                    {round(step.high)}° / {round(step.low)}°
+                  </div>
+                </div>
+                {index === 0 && calendar ? (
                   <div
-                    key={step.datetime}
-                    className="rounded-[var(--inner-radius)] bg-white/10 px-2.5 py-2"
+                    className="flex h-[60px] w-[46px] flex-none flex-col items-center overflow-hidden rounded-[8px] bg-[#FDFDFC] shadow-[0_2px_6px_rgba(10,18,28,0.35)]"
+                    aria-label={`${calendar.month} ${calendar.day}`}
                   >
-                    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--grid-ink-muted)]">
-                      {step.dayLabel}
+                    <div className="relative w-full bg-[#DE3B32] py-[3px] text-center text-[10px] font-bold uppercase tracking-[0.14em] text-white">
+                      <span className="absolute left-[7px] top-[2px] h-[4px] w-[4px] rounded-full bg-white/90" />
+                      <span className="absolute right-[7px] top-[2px] h-[4px] w-[4px] rounded-full bg-white/90" />
+                      {calendar.month}
                     </div>
-                    <div className="truncate text-[13px] font-medium">
-                      {step.conditionLabel}
-                    </div>
-                    <div className="text-[13px] tabular-nums text-[var(--grid-ink-muted)]">
-                      {round(step.high)}° / {round(step.low)}°
+                    <div className="flex flex-1 items-center text-[26px] font-bold leading-none tabular-nums text-[#23272F]">
+                      {calendar.day}
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
-            {calendar ? (
+                ) : null}
+              </React.Fragment>
+            ))}
+            {data.weather.forecast.length === 0 && calendar ? (
               <div
                 className="flex h-[60px] w-[46px] flex-none flex-col items-center overflow-hidden rounded-[8px] bg-[#FDFDFC] shadow-[0_2px_6px_rgba(10,18,28,0.35)]"
                 aria-label={`${calendar.month} ${calendar.day}`}
