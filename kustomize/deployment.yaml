@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: app
-          image: ghcr.io/lanark-house/dashboards-app:latest
+          image: ghcr.io/lanark-house/dashboards-app:latest # {"$imagepolicy": "dashboards:dashboards-app"}
           imagePullPolicy: Always
           securityContext:
             allowPrivilegeEscalation: false

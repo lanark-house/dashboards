@@ -1,0 +1,30 @@
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageUpdateAutomation
+metadata:
+  name: dashboards-app
+  namespace: dashboards
+spec:
+  interval: 1h
+  sourceRef:
+    kind: GitRepository
+    name: dashboards
+    namespace: flux-system
+  policySelector: {}
+  git:
+    checkout:
+      ref:
+        branch: main
+    commit:
+      author:
+        email: fluxcdbot@users.noreply.github.com
+        name: fluxcdbot
+      messageTemplate: |
+        chore: image updates
+        {{ range .Changed.Changes -}}
+        - {{ .OldValue }} -> {{ .NewValue }}
+        {{ end -}}
+    push:
+      branch: main
+  update:
+    path: ./kustomize
+    strategy: Setters

@@ -1,0 +1,16 @@
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: dashboards-app
+  namespace: dashboards
+spec:
+  imageRepositoryRef:
+    name: dashboards-app
+  # The app publishes a moving latest tag (alongside per-commit
+  # sha tags, which carry no order). Tracking that one tag and
+  # pinning its digest is what keeps the deployment current.
+  filterTags:
+    pattern: '^latest$'
+  policy:
+    alphabetical:
+      order: asc
