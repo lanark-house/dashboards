@@ -48,7 +48,7 @@ const FrigateTile: React.FC<{
   now: Date;
 }> = ({ column, reading, now }) => {
   const stamp = useStamp(FRIGATE_STILL_MS);
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [event, setEvent] = useState<{
     eventId: string;
     startTime: string;
@@ -92,17 +92,16 @@ const FrigateTile: React.FC<{
         ? `/api/cameras/frigate/${entityId}?t=${stamp}`
         : null;
 
+  // Failure is recorded against the source that failed, so a new
+  // source (an event snapshot, or the next live still) renders
+  // fresh instead of inheriting an earlier failure.
+  const failed = src !== null && failedSrc === src;
+
   // A still that finished (or failed) before hydration never
   // fires its React handlers; reconcile from the element itself.
   useEffect(() => {
     const img = imgRef.current;
-    if (img?.complete && img.naturalWidth === 0) setFailed(true);
-  }, []);
-
-  // A new source (event snapshot, or the next live still) gets a
-  // fresh chance after an earlier failure.
-  useEffect(() => {
-    setFailed(false);
+    if (img?.complete && img.naturalWidth === 0) setFailedSrc(src);
   }, [src]);
 
   let pill: React.ReactNode = (
@@ -134,8 +133,8 @@ const FrigateTile: React.FC<{
           className="camera-still"
           src={src}
           alt={`${name} latest still`}
-          onError={() => setFailed(true)}
-          onLoad={() => setFailed(false)}
+          onError={() => setFailedSrc(src)}
+          onLoad={() => setFailedSrc(null)}
         />
       ) : (
         <UnconfiguredState
