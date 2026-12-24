@@ -7,6 +7,8 @@
 export interface FrigateTileConfig {
   /** HA camera entity serving the still (via the server proxy). */
   entityId: string;
+  /** The camera's name in Frigate itself (event API lookups). */
+  frigateName: string;
   /** Frigate person-occupancy sensor for this camera. */
   personEntity: string;
   /** Frigate motion sensor for this camera. */
@@ -25,11 +27,13 @@ export interface TrafficTileConfig {
 export const FRIGATE_TILES: FrigateTileConfig[] = [
   {
     entityId: "camera.front_road",
+    frigateName: "front_road",
     personEntity: "binary_sensor.front_road_person_occupancy",
     motionEntity: "binary_sensor.front_road_motion",
   },
   {
     entityId: "camera.backyard_deck_camera",
+    frigateName: "deck_camera",
     personEntity: "binary_sensor.backyard_deck_camera_person_occupancy",
     motionEntity: "binary_sensor.backyard_deck_camera_motion",
   },
@@ -67,8 +71,13 @@ export const MOTION_SENSORS: MotionSensorConfig[] = [
 
 /** How often the grid re-reads Home Assistant. */
 export const GRID_POLL_MS = 30_000;
-/** Frigate stills are snapshots; refresh on the grid's cadence. */
-export const FRIGATE_STILL_MS = 30_000;
+/** Live Frigate stills refresh once a minute when nothing is happening. */
+export const FRIGATE_STILL_MS = 60_000;
+/** How often a tile re-checks Frigate for a newer person event. */
+export const FRIGATE_EVENT_POLL_MS = 30_000;
+/** A person-event snapshot holds the tile for at most three minutes
+ * after the event starts; past that the tile is a live still again. */
+export const FRIGATE_EVENT_MAX_AGE_MS = 180_000;
 /** Calgary stills update about once a minute at the source and
  * the 511 stills are snapshots of a live map feed. */
 export const TRAFFIC_STILL_MS = 60_000;
