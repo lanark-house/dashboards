@@ -16,3 +16,4 @@ resources:
   - webhook-token-pushsecret.yaml
   - ghcr-image-receiver.yaml
   - git-push-receiver.yaml
+  - webhook-httproute.yaml
