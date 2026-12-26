@@ -13,6 +13,7 @@ import { HomeAssistantWidget } from "../../components/organisms/HomeAssistantWid
 import { AirQualityWidget } from "../../components/organisms/AirQualityWidget";
 import { OfficeTempWidget } from "../../components/organisms/OfficeTempWidget";
 import { PhotoFrameWidget } from "../../components/organisms/PhotoFrameWidget";
+import { SunPositionWidget } from "../../components/organisms/SunPositionWidget";
 import { SecondaryInfoWidget } from "../../components/organisms/SecondaryInfoWidget";
 import { WeatherWidget } from "../../components/organisms/WeatherWidget";
 import { WorkPerformanceWidget } from "../../components/organisms/WorkPerformanceWidget";
@@ -219,6 +220,19 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
     heightBehaviour: "natural",
     persistence: "persistent",
     refreshIntervalMs: 300_000,
+    fallback: "degraded-placeholder",
+  }),
+  "sun-position": define({
+    widgetId: "sun-position",
+    component: SunPositionWidget,
+    footprints: [
+      { colSpan: 2, height: 2 },
+      { colSpan: 3, height: 2 },
+      { colSpan: 6, height: 2 },
+    ],
+    heightBehaviour: "natural",
+    persistence: "persistent",
+    refreshIntervalMs: 60_000,
     fallback: "degraded-placeholder",
   }),
   "office-temp": define({

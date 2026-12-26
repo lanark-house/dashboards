@@ -27,6 +27,7 @@ import { formatDayShort, formatTimePM } from "./grid/format";
 import { getLiveStates, onLiveChange, type HaState } from "./ha-live";
 import { processSingleton } from "./process-singleton";
 import { parseAqhi, type AqhiData } from "./air-quality";
+import { parseSunPosition, type SunPositionData } from "./sun-position";
 
 let tlsAgent: { servername: string; agent: Agent } | undefined;
 
@@ -481,6 +482,18 @@ export async function getGridData(): Promise<GridData | null> {
     cameras,
     fetchedAt: new Date().toISOString(),
   };
+}
+
+/**
+ * Sun position for the sun-position widget, from the sun.sun
+ * entity in the same /api/states pull. Null when Home Assistant
+ * is unconfigured or does not answer, or when it reports no
+ * usable sun.sun.
+ */
+export async function getSunPositionData(): Promise<SunPositionData | null> {
+  const states = await fetchStates();
+  if (!states) return null;
+  return parseSunPosition(states);
 }
 
 /**

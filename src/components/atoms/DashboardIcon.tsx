@@ -43,6 +43,7 @@ export type DashboardIconName =
   | "comic"
   | "air"
   | "hacker-news"
+  | "sun"
   | "art";
 
 const STROKE_GLYPHS: Record<
@@ -100,6 +101,12 @@ const STROKE_GLYPHS: Record<
     <>
       <path d="M5 5l6 7-6 7" />
       <path d="M13 19h6" />
+    </>
+  ),
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="3.4" />
+      <path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6" />
     </>
   ),
   art: (
