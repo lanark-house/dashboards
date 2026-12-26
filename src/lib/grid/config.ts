@@ -69,6 +69,10 @@ export const MOTION_SENSORS: MotionSensorConfig[] = [
   { entityId: "binary_sensor.front_road_motion", label: "Front Road" },
 ];
 
+/** Row 1 phone pill: the companion app's battery sensors. */
+export const PHONE_BATTERY_LEVEL_ENTITY = "sensor.pixel_6_pro_battery_level";
+export const PHONE_BATTERY_STATE_ENTITY = "sensor.pixel_6_pro_battery_state";
+
 /** Changes within this window reach the browser as one update. */
 export const STREAM_COALESCE_MS = 250;
 /** How often the live stream proves itself alive to the browser. */

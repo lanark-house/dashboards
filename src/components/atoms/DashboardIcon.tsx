@@ -45,7 +45,9 @@ export type DashboardIconName =
   | "hacker-news"
   | "sun"
   | "aurora"
-  | "art";
+  | "art"
+  | "phone"
+  | "bolt";
 
 const STROKE_GLYPHS: Record<
   Exclude<DashboardIconName, "clover">,
@@ -125,6 +127,13 @@ const STROKE_GLYPHS: Record<
       <path d="M5 17.5 10 12l3 2.6 2.4-1.9L19 17.5" />
     </>
   ),
+  phone: (
+    <>
+      <rect x="7" y="3" width="10" height="18" rx="2" />
+      <path d="M11 17.8h2" />
+    </>
+  ),
+  bolt: <path d="M13 3 5.5 13.5H12L11 21l7.5-10.5H12L13 3Z" />,
 };
 
 interface DashboardIconProps {
