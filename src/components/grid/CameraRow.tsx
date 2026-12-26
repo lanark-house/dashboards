@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useReducer, useState } from "react";
 
 import type { CameraReading } from "../../lib/home-assistant";
 import { frigateTileMode } from "../../lib/grid/camera-mode";
@@ -8,21 +8,75 @@ import {
   FRIGATE_EVENT_POLL_MS,
   FRIGATE_STILL_MS,
   FRIGATE_TILES,
+  STILL_RETRY_MS,
   TRAFFIC_STILL_MS,
   TRAFFIC_TILES,
   type TrafficTileConfig,
 } from "../../lib/grid/config";
 import { formatTimePM, relativeAge } from "../../lib/grid/format";
+import { loadEnvelope } from "../../lib/grid/polled-feed";
+import {
+  EMPTY_STILL,
+  stampSrc,
+  stillFrames,
+  stillReducer,
+} from "../../lib/grid/still";
+import { GridCardBoundary } from "./GridCardBoundary";
 import { UnconfiguredState } from "./UnconfiguredState";
 
-function useStamp(intervalMs: number): number {
-  const [stamp, setStamp] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => setStamp(Date.now()), intervalMs);
-    return () => clearInterval(timer);
-  }, [intervalMs]);
-  return stamp;
+interface PersonEvent {
+  eventId: string;
+  startTime: string;
 }
+
+/**
+ * One tile's still: the frames to mount and the state behind them.
+ * Every attempt is a freshly stamped source — on the refresh cadence
+ * while frames load, sooner after a failure — so a tile always finds
+ * its way back. Nothing mounts before hydration, when a frame could
+ * finish or fail without its handlers.
+ */
+function useStill(base: string | null, refreshMs: number) {
+  const [stamp, setStamp] = useState<number | null>(null);
+  const [state, dispatch] = useReducer(stillReducer, EMPTY_STILL);
+  const src = base && stamp !== null ? stampSrc(base, stamp) : null;
+  const failed = src !== null && state.failedSrc === src;
+
+  useEffect(() => {
+    const delay = stamp === null ? 0 : failed ? STILL_RETRY_MS : refreshMs;
+    const timer = setTimeout(() => setStamp(Date.now()), delay);
+    return () => clearTimeout(timer);
+  }, [stamp, failed, refreshMs]);
+
+  return { state, dispatch, frames: stillFrames(state, src) };
+}
+
+const StillFrames: React.FC<{
+  still: ReturnType<typeof useStill>;
+  name: string;
+  alt: string;
+}> = ({ still: { state, dispatch, frames }, name, alt }) => (
+  <>
+    {frames.map((src) => (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        key={src}
+        className="camera-still"
+        style={{ opacity: src === state.shown?.src ? 1 : 0 }}
+        src={src}
+        alt={src === state.shown?.src ? alt : ""}
+        onLoad={() => dispatch({ type: "loaded", src, at: Date.now() })}
+        onError={() => dispatch({ type: "failed", src })}
+      />
+    ))}
+    {!state.shown && state.failedSrc && (
+      <UnconfiguredState
+        title="Still unavailable"
+        line={`${name} did not answer.`}
+      />
+    )}
+  </>
+);
 
 const TileShell: React.FC<{
   column: number;
@@ -44,36 +98,26 @@ const TileShell: React.FC<{
 
 const FrigateTile: React.FC<{
   column: number;
+  entityId: string;
   reading: CameraReading | undefined;
   now: Date;
-}> = ({ column, reading, now }) => {
-  const stamp = useStamp(FRIGATE_STILL_MS);
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const [event, setEvent] = useState<{
-    eventId: string;
-    startTime: string;
-  } | null>(null);
-  const imgRef = useRef<HTMLImageElement>(null);
-  const entityId = reading?.entityId;
+}> = ({ column, entityId, reading, now }) => {
+  const [event, setEvent] = useState<PersonEvent | null>(null);
   const name = reading?.name ?? "Camera";
 
   // Poll Frigate (via the server route) for the latest person
-  // event. Any failure just leaves the tile on its live still.
+  // event. A failed poll keeps the last one, which ages out to the
+  // live still on its own.
   useEffect(() => {
-    if (!entityId) return;
     let cancelled = false;
     const poll = async () => {
       try {
-        const response = await fetch(`/api/cameras/frigate/${entityId}/event`);
-        const payload = (await response.json()) as {
-          status?: string;
-          data?: { eventId: string; startTime: string } | null;
-        };
-        if (!cancelled) {
-          setEvent(payload.status === "success" ? (payload.data ?? null) : null);
-        }
+        const latest = await loadEnvelope<PersonEvent>(
+          `/api/cameras/frigate/${entityId}/event`,
+        );
+        if (!cancelled && latest) setEvent(latest);
       } catch {
-        if (!cancelled) setEvent(null);
+        // Keep the last event; the next poll retries.
       }
     };
     void poll();
@@ -85,29 +129,25 @@ const FrigateTile: React.FC<{
   }, [entityId]);
 
   const mode = frigateTileMode(event?.startTime ?? null, now.getTime());
-  const src =
-    entityId && mode === "event" && event
+  const still = useStill(
+    mode === "event" && event
       ? `/api/cameras/frigate/${entityId}/event/snapshot?event=${event.eventId}`
-      : entityId
-        ? `/api/cameras/frigate/${entityId}?t=${stamp}`
-        : null;
-
-  // Failure is recorded against the source that failed, so a new
-  // source (an event snapshot, or the next live still) renders
-  // fresh instead of inheriting an earlier failure.
-  const failed = src !== null && failedSrc === src;
-
-  // A still that finished (or failed) before hydration never
-  // fires its React handlers; reconcile from the element itself.
-  useEffect(() => {
-    const img = imgRef.current;
-    if (img?.complete && img.naturalWidth === 0) setFailedSrc(src);
-  }, [src]);
+      : `/api/cameras/frigate/${entityId}`,
+    FRIGATE_STILL_MS,
+  );
+  const { shown, failedSrc } = still.state;
 
   let pill: React.ReactNode = (
     <span className="grid-pill grid-pill--muted">No signal</span>
   );
-  if (reading?.personActive) {
+  if (shown && failedSrc) {
+    // The held frame is no longer live, so it says when it was.
+    pill = (
+      <span className="grid-pill grid-pill--lavender">
+        As of {formatTimePM(new Date(shown.at).toISOString())}
+      </span>
+    );
+  } else if (reading?.personActive) {
     pill = <span className="grid-pill grid-pill--frog">Person detected</span>;
   } else if (reading?.motionActive) {
     pill = <span className="grid-pill grid-pill--sky">Motion</span>;
@@ -126,22 +166,7 @@ const FrigateTile: React.FC<{
 
   return (
     <TileShell column={column} name={name} pill={pill}>
-      {src && !failed ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          ref={imgRef}
-          className="camera-still"
-          src={src}
-          alt={`${name} latest still`}
-          onError={() => setFailedSrc(src)}
-          onLoad={() => setFailedSrc(null)}
-        />
-      ) : (
-        <UnconfiguredState
-          title="Still unavailable"
-          line={`${name} did not answer.`}
-        />
-      )}
+      <StillFrames still={still} name={name} alt={`${name} latest still`} />
     </TileShell>
   );
 };
@@ -150,21 +175,8 @@ const TrafficTile: React.FC<{
   column: number;
   tile: TrafficTileConfig;
 }> = ({ column, tile }) => {
-  const stamp = useStamp(TRAFFIC_STILL_MS);
-  const [failed, setFailed] = useState(false);
-  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
-  const imgRef = useRef<HTMLImageElement>(null);
-  const separator = tile.url.includes("?") ? "&" : "?";
-
-  // Same pre-hydration reconciliation as the Frigate tile.
-  useEffect(() => {
-    const img = imgRef.current;
-    if (img?.complete && img.naturalWidth > 0) {
-      setUpdatedAt((prev) => prev ?? new Date());
-    } else if (img?.complete && img.naturalWidth === 0) {
-      setFailed(true);
-    }
-  }, []);
+  const still = useStill(tile.url, TRAFFIC_STILL_MS);
+  const { shown, failedSrc } = still.state;
 
   return (
     <TileShell
@@ -172,31 +184,19 @@ const TrafficTile: React.FC<{
       name={tile.label}
       pill={
         <span className="grid-pill grid-pill--muted">
-          {updatedAt
-            ? `Updated ${formatTimePM(updatedAt.toISOString())}`
-            : "Loading"}
+          {shown
+            ? `Updated ${formatTimePM(new Date(shown.at).toISOString())}`
+            : failedSrc
+              ? "No signal"
+              : "Loading"}
         </span>
       }
     >
-      {!failed ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          ref={imgRef}
-          className="camera-still"
-          src={`${tile.url}${separator}t=${stamp}`}
-          alt={`${tile.label} traffic still`}
-          onError={() => setFailed(true)}
-          onLoad={() => {
-            setFailed(false);
-            setUpdatedAt(new Date());
-          }}
-        />
-      ) : (
-        <UnconfiguredState
-          title="Still unavailable"
-          line={`${tile.label} did not answer.`}
-        />
-      )}
+      <StillFrames
+        still={still}
+        name={tile.label}
+        alt={`${tile.label} traffic still`}
+      />
     </TileShell>
   );
 };
@@ -216,19 +216,27 @@ export const CameraRow: React.FC<{
   return (
     <>
       {FRIGATE_TILES.map((tile, i) => (
-        <FrigateTile
+        <GridCardBoundary
           key={tile.entityId}
-          column={1 + i * 3}
-          reading={byEntity.get(tile.entityId)}
-          now={now}
-        />
+          name="Camera"
+          style={{ gridColumn: `${1 + i * 3} / span 3`, gridRow: 3 }}
+        >
+          <FrigateTile
+            column={1 + i * 3}
+            entityId={tile.entityId}
+            reading={byEntity.get(tile.entityId)}
+            now={now}
+          />
+        </GridCardBoundary>
       ))}
       {TRAFFIC_TILES.map((tile, i) => (
-        <TrafficTile
+        <GridCardBoundary
           key={tile.id}
-          column={7 + i * 3}
-          tile={tile}
-        />
+          name={tile.label}
+          style={{ gridColumn: `${7 + i * 3} / span 3`, gridRow: 3 }}
+        >
+          <TrafficTile column={7 + i * 3} tile={tile} />
+        </GridCardBoundary>
       ))}
     </>
   );

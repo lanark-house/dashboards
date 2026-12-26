@@ -2,7 +2,9 @@
 
 import React, { useEffect, useRef, useState } from "react";
 
+import { COMICS_RELOAD_MS } from "../../lib/grid/config";
 import { IframeWidget } from "../organisms/IframeWidget";
+import { GlassCard, GlassChip } from "./GlassCard";
 
 /** The framed page renders at this fixed viewport and is scaled
  * into the mat, so it never scrolls internally or clips. */
@@ -20,10 +22,16 @@ export const ComicsCard: React.FC = () => {
   // finishes loading before React attaches its onLoad handler is
   // reported as a failed page, so the load starts after mount.
   const [mounted, setMounted] = useState(false);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setMounted(true));
     return () => cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => setReload((n) => n + 1), COMICS_RELOAD_MS);
+    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -46,8 +54,8 @@ export const ComicsCard: React.FC = () => {
   }, []);
 
   return (
-    <section
-      className="froggy-glass-card flex flex-col"
+    <GlassCard
+      className="flex flex-col"
       style={{ gridColumn: "1 / -1", gridRow: 5 }}
       aria-label="Comics"
     >
@@ -57,7 +65,7 @@ export const ComicsCard: React.FC = () => {
           m.xkcd.com
         </span>
       </header>
-      <div className="comic-mat" ref={matRef}>
+      <GlassChip className="comic-mat" ref={matRef}>
         {mounted ? (
           <div
             style={{
@@ -67,10 +75,10 @@ export const ComicsCard: React.FC = () => {
               transform: `scale(${scale})`,
             }}
           >
-            <IframeWidget src="https://m.xkcd.com/" title="xkcd" />
+            <IframeWidget key={reload} src="https://m.xkcd.com/" title="xkcd" />
           </div>
         ) : null}
-      </div>
-    </section>
+      </GlassChip>
+    </GlassCard>
   );
 };

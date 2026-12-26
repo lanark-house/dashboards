@@ -15,8 +15,17 @@
 // UND_ERR_INVALID_ARG), so the pair is never split.
 import { Agent, fetch as undiciFetch } from "undici";
 
-import { FRIGATE_TILES, MOTION_SENSORS } from "./grid/config";
+import {
+  FORECAST_HOLD_MS,
+  FORECAST_RETRY_MS,
+  FORECAST_TTL_MS,
+  FRIGATE_TILES,
+  MOTION_SENSORS,
+} from "./grid/config";
+import { createForecastCache } from "./grid/forecast-cache";
 import { formatDayShort, formatTimePM } from "./grid/format";
+import { getLiveStates, onLiveChange, type HaState } from "./ha-live";
+import { processSingleton } from "./process-singleton";
 import { parseAqhi, type AqhiData } from "./air-quality";
 
 let tlsAgent: { servername: string; agent: Agent } | undefined;
@@ -29,13 +38,6 @@ function getTlsAgent(servername: string): Agent {
     };
   }
   return tlsAgent.agent;
-}
-
-interface HaState {
-  entity_id: string;
-  state: string;
-  attributes: Record<string, unknown>;
-  last_changed?: string;
 }
 
 export interface HomeData {
@@ -133,10 +135,19 @@ async function haFetch(
   }
 }
 
+/** Every entity's state: the live picture while the websocket is
+ * current, otherwise (at startup, or while it reconnects) over REST. */
 async function fetchStates(): Promise<HaState[] | null> {
+  const live = getLiveStates();
+  if (live) return live;
   const response = await haFetch("/api/states");
   if (!response) return null;
-  return (await response.json()) as HaState[];
+  try {
+    return (await response.json()) as HaState[];
+  } catch (error) {
+    console.error("home-assistant: unreadable states response", error);
+    return null;
+  }
 }
 
 export async function getHomeData(): Promise<HomeData | null> {
@@ -279,7 +290,8 @@ interface ForecastEntry {
   templow?: number | null;
 }
 
-async function fetchForecast(entityId: string): Promise<ForecastStep[]> {
+/** The daily forecast, or null when Home Assistant does not answer. */
+async function fetchForecast(entityId: string): Promise<ForecastStep[] | null> {
   const response = await haFetch(
     "/api/services/weather/get_forecasts?return_response=true",
     {
@@ -287,7 +299,7 @@ async function fetchForecast(entityId: string): Promise<ForecastStep[]> {
       body: JSON.stringify({ entity_id: entityId, type: "daily" }),
     },
   );
-  if (!response) return [];
+  if (!response) return null;
   try {
     const payload = (await response.json()) as {
       service_response?: Record<string, { forecast?: ForecastEntry[] }>;
@@ -307,8 +319,64 @@ async function fetchForecast(entityId: string): Promise<ForecastStep[]> {
       };
     });
   } catch {
-    return [];
+    return null;
   }
+}
+
+const WEATHER_ENTITY = "weather.airdrie_forecast";
+const PERSON_ENTITY = "person.colton";
+const SUN_ENTITY = "sun.sun";
+const HOME_TEMPERATURE_ENTITY = "sensor.home_temperature";
+const HOME_HUMIDITY_ENTITY = "sensor.home_humidity";
+const GARAGE_TEMPERATURE_ENTITY = "sensor.garage_garage_habi_air_temperature";
+
+/** The entities and whole domains getGridData reads. */
+const GRID_ENTITIES = new Set([
+  WEATHER_ENTITY,
+  PERSON_ENTITY,
+  SUN_ENTITY,
+  HOME_TEMPERATURE_ENTITY,
+  HOME_HUMIDITY_ENTITY,
+  GARAGE_TEMPERATURE_ENTITY,
+  ...MOTION_SENSORS.map((sensor) => sensor.entityId),
+  ...FRIGATE_TILES.flatMap((tile) => [
+    tile.entityId,
+    tile.personEntity,
+    tile.motionEntity,
+  ]),
+]);
+const GRID_DOMAINS = new Set(["climate", "light", "cover", "lock", "calendar"]);
+
+/** Whether a change to this entity can change the grid. */
+export function isGridEntity(entityId: string): boolean {
+  return GRID_ENTITIES.has(entityId) || GRID_DOMAINS.has(entityId.split(".")[0]);
+}
+
+const forecastState = () =>
+  processSingleton("forecast", () => {
+    const listeners = new Set<() => void>();
+    const cache = createForecastCache({
+      load: () => fetchForecast(WEATHER_ENTITY),
+      onRefresh: () => {
+        for (const listener of listeners) listener();
+      },
+      ttlMs: FORECAST_TTL_MS,
+      holdMs: FORECAST_HOLD_MS,
+      retryMs: FORECAST_RETRY_MS,
+    });
+    // The weather entity updates when its integration does, which is
+    // when a new forecast exists.
+    onLiveChange((entityIds) => {
+      if (entityIds.includes(WEATHER_ENTITY)) cache.invalidate();
+    });
+    return { cache, listeners };
+  });
+
+/** Calls back when a newer forecast has replaced the one in use. */
+export function onForecastRefresh(listener: () => void): () => void {
+  const { listeners } = forecastState();
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }
 
 export async function getGridData(): Promise<GridData | null> {
@@ -319,18 +387,18 @@ export async function getGridData(): Promise<GridData | null> {
   const inDomain = (domain: string) =>
     states.filter((entity) => entity.entity_id.startsWith(`${domain}.`));
 
-  const weatherEntity = byId.get("weather.airdrie_forecast");
+  const weatherEntity = byId.get(WEATHER_ENTITY);
   const condition = weatherEntity?.state ?? "unknown";
   const forecast = weatherEntity
-    ? await fetchForecast(weatherEntity.entity_id)
+    ? ((await forecastState().cache.get()) ?? [])
     : [];
 
   const climateEntity = inDomain("climate")[0];
   const lights = inDomain("light");
   const covers = inDomain("cover");
   const locks = inDomain("lock");
-  const person = byId.get("person.colton");
-  const sun = byId.get("sun.sun");
+  const person = byId.get(PERSON_ENTITY);
+  const sun = byId.get(SUN_ENTITY);
   const nextSetting = sun?.attributes.next_setting;
 
   const motion: MotionReading[] = [];
@@ -387,11 +455,9 @@ export async function getGridData(): Promise<GridData | null> {
               : null,
         }
       : null,
-    homeTemperature: stateNumber(byId.get("sensor.home_temperature")),
-    homeHumidity: stateNumber(byId.get("sensor.home_humidity")),
-    garageTemperature: stateNumber(
-      byId.get("sensor.garage_garage_habi_air_temperature"),
-    ),
+    homeTemperature: stateNumber(byId.get(HOME_TEMPERATURE_ENTITY)),
+    homeHumidity: stateNumber(byId.get(HOME_HUMIDITY_ENTITY)),
+    garageTemperature: stateNumber(byId.get(GARAGE_TEMPERATURE_ENTITY)),
     lights: {
       on: lights.filter((entity) => entity.state === "on").length,
       total: lights.length,
