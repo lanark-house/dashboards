@@ -27,6 +27,7 @@ import { formatDayShort, formatTimePM } from "./grid/format";
 import { getLiveStates, onLiveChange, type HaState } from "./ha-live";
 import { processSingleton } from "./process-singleton";
 import { parseAqhi, type AqhiData } from "./air-quality";
+import { getAuroraNotice, type AuroraNotice } from "./northern-lights";
 import { parseSunPosition, type SunPositionData } from "./sun-position";
 
 let tlsAgent: { servername: string; agent: Agent } | undefined;
@@ -238,7 +239,8 @@ export async function getAqhiData(): Promise<AqhiData | null> {
 // ——— Information grid data ———
 // A sibling read shaped for the fixed grid: everything the six
 // rows render, from the same /api/states pull plus the weather
-// forecast service. Slots Home Assistant does not wire (locks,
+// forecast service, and the NOAA SWPC aurora read that rides on
+// the weather card. Slots Home Assistant does not wire (locks,
 // calendars today) report as unconfigured rather than invented.
 
 export interface ForecastStep {
@@ -279,6 +281,9 @@ export interface GridData {
   presence: string;
   presenceName: string;
   sunset: string | null;
+  /** Aurora notice for the weather card (NOAA SWPC), present only
+   * when the sky is worth watching from Airdrie; null otherwise. */
+  aurora: AuroraNotice | null;
   motion: MotionReading[];
   cameras: CameraReading[];
   fetchedAt: string;
@@ -390,6 +395,10 @@ export async function getGridData(): Promise<GridData | null> {
 
   const weatherEntity = byId.get(WEATHER_ENTITY);
   const condition = weatherEntity?.state ?? "unknown";
+  // The aurora read runs alongside the forecast fetch; NOAA being
+  // down must never hold up or sink the grid, so it resolves to
+  // null on any failure.
+  const auroraPromise = getAuroraNotice().catch(() => null);
   const forecast = weatherEntity
     ? ((await forecastState().cache.get()) ?? [])
     : [];
@@ -478,6 +487,7 @@ export async function getGridData(): Promise<GridData | null> {
       (person?.attributes.friendly_name as string) ?? "Resident",
     sunset:
       typeof nextSetting === "string" ? formatTimePM(nextSetting) : null,
+    aurora: await auroraPromise,
     motion,
     cameras,
     fetchedAt: new Date().toISOString(),
