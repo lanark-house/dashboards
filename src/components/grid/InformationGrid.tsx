@@ -8,6 +8,7 @@ import { isDay } from "../../lib/grid/day-mode";
 import { CameraRow } from "./CameraRow";
 import { ComicsCard } from "./ComicsCard";
 import { DevOpsStrip } from "./DevOpsStrip";
+import { GlassFrame } from "./GlassCard";
 import { GridCardBoundary } from "./GridCardBoundary";
 import { HeaderStrip } from "./HeaderStrip";
 import { ScheduleRow } from "./ScheduleRow";
@@ -48,7 +49,7 @@ export const InformationGrid: React.FC = () => {
   }, []);
 
   return (
-    <main className="dashboard-grid" data-day={isDay(data) ? "true" : undefined}>
+    <GlassFrame dataDay={isDay(data)}>
       <GridCardBoundary name="Header" style={{ gridColumn: "1 / -1", gridRow: 1 }}>
         <HeaderStrip
           motion={data?.motion ?? []}
@@ -75,6 +76,6 @@ export const InformationGrid: React.FC = () => {
       <GridCardBoundary name="DevOps" style={{ gridColumn: "1 / -1", gridRow: 6 }}>
         <DevOpsStrip />
       </GridCardBoundary>
-    </main>
+    </GlassFrame>
   );
 };

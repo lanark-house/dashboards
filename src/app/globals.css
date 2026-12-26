@@ -79,10 +79,11 @@
     transparent 55%,
     var(--rim-daylight-sun) 100%
   );
-  /* The sheet: the rim gradient and the ambient wash a rim card and
-     its chips share. A chip lets the wash through and draws the rim at
-     the card's size, offset by its own position, so it shows the piece
-     of the sheet it is cut from (see .glass-chip). */
+  /* The rim sheet is one gradient spanning the whole grid frame: every
+     rim card and chip draws it at the frame's size, offset by its own
+     position, so its border shows the piece of the sheet it sits over
+     (see .froggy-glass-card::before). The ambient wash belongs to each
+     card, and its chips let it through. */
   --glass-surface-deep: rgba(22, 33, 46, 0.42);
   --ink-sheet-muted: #D6E1E9;
   --rim-frost: rgba(214, 226, 238, 0.42);
@@ -351,8 +352,8 @@ body {
 
   /* A glass card with the diagonal pastel rim (Diagonal Pastel Rim
      Amendment): deep frosted glass washed by the sheet's rose and gold
-     light, an ambient glow off the rim, and the rim gradient itself
-     masked to a 1.5px border. */
+     light, an ambient glow off the rim, and the card's slice of the
+     frame-wide rim sheet masked to a 1.5px border. */
   .froggy-glass-card {
     position: relative;
     background: var(--glass-sheen-sheet), var(--glass-surface-deep);
@@ -367,12 +368,9 @@ body {
     color: var(--ink-glass);
   }
 
-  /* A tile cut from its card's sheet. GlassCard measures the card and
-     each chip and sets --sheet-w/h (the card's size) and --sheet-x/y
-     (the chip's offset within it); the rim is then drawn at the card's
-     size and shifted into place, and the card's own wash shows through
-     the clear veil. Until the measurement lands the chip simply spans
-     the rim gradient itself. */
+  /* A tile inside a rim card: the card's own wash shows through the
+     clear veil, and its 1px border is cut from the same rim sheet as
+     the card's. */
   .glass-chip {
     position: relative;
     border-radius: var(--inner-radius);
@@ -380,6 +378,11 @@ body {
     box-shadow: var(--shadow-chip);
   }
 
+  /* The rim. GlassFrame measures every card and chip against the grid
+     frame and sets --sheet-w/h (the frame's size) and --sheet-x/y (the
+     frame's origin relative to the element); the sheet is drawn at the
+     frame's size and shifted into place. An element with no
+     measurement spans the whole gradient across its own box. */
   .froggy-glass-card::before,
   .glass-chip::before {
     content: "";
@@ -389,6 +392,9 @@ body {
     border-radius: inherit;
     padding: 1.5px;
     background: var(--rim-sheet);
+    background-size: var(--sheet-w, 100%) var(--sheet-h, 100%);
+    background-position: var(--sheet-x, 0) var(--sheet-y, 0);
+    background-repeat: no-repeat;
     -webkit-mask:
       linear-gradient(#fff 0 0) content-box,
       linear-gradient(#fff 0 0);
@@ -402,9 +408,6 @@ body {
 
   .glass-chip::before {
     padding: 1px;
-    background-size: var(--sheet-w, 100%) var(--sheet-h, 100%);
-    background-position: var(--sheet-x, 0) var(--sheet-y, 0);
-    background-repeat: no-repeat;
     opacity: 0.8;
   }
 
