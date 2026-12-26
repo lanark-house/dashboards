@@ -244,8 +244,8 @@ export async function getAqhiData(): Promise<AqhiData | null> {
 // A sibling read shaped for the fixed grid: everything the six
 // rows render, from the same /api/states pull plus the weather
 // forecast service, and the NOAA SWPC aurora read that rides on
-// the weather card. Slots Home Assistant does not wire (locks,
-// calendars today) report as unconfigured rather than invented.
+// the weather card. Slots Home Assistant does not wire
+// (calendars today) report as unconfigured rather than invented.
 
 export interface ForecastStep {
   datetime: string;
@@ -280,7 +280,6 @@ export interface GridData {
   garageTemperature: number | null;
   lights: HomeData["lights"];
   covers: HomeData["covers"];
-  locks: { configured: boolean; locked: number; total: number };
   calendarsConfigured: boolean;
   /** Null while the phone's battery sensors do not report. */
   phone: PhoneReading | null;
@@ -357,7 +356,7 @@ const GRID_ENTITIES = new Set([
     tile.motionEntity,
   ]),
 ]);
-const GRID_DOMAINS = new Set(["climate", "light", "cover", "lock", "calendar"]);
+const GRID_DOMAINS = new Set(["climate", "light", "cover", "calendar"]);
 
 /** Whether a change to this entity can change the grid. */
 export function isGridEntity(entityId: string): boolean {
@@ -412,7 +411,6 @@ export async function getGridData(): Promise<GridData | null> {
   const climateEntity = inDomain("climate")[0];
   const lights = inDomain("light");
   const covers = inDomain("cover");
-  const locks = inDomain("lock");
   const sun = byId.get(SUN_ENTITY);
   const nextSetting = sun?.attributes.next_setting;
 
@@ -480,11 +478,6 @@ export async function getGridData(): Promise<GridData | null> {
     covers: {
       open: covers.filter((entity) => entity.state === "open").length,
       total: covers.length,
-    },
-    locks: {
-      configured: locks.length > 0,
-      locked: locks.filter((entity) => entity.state === "locked").length,
-      total: locks.length,
     },
     calendarsConfigured: inDomain("calendar").length > 0,
     phone: phoneReading(
