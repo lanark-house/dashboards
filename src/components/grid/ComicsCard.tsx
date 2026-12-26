@@ -13,7 +13,7 @@ const VIEWPORT = { width: 480, height: 640 };
 /**
  * Row 5: the comics showcase. One header line, then the adaptive
  * mat — the xkcd embed scaled to the largest size that fits the
- * mat whole, centred on the dark neutral ground.
+ * mat whole, centred on the neutral mat ground.
  */
 export const ComicsCard: React.FC = () => {
   const matRef = useRef<HTMLDivElement>(null);

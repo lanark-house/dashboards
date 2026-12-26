@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 
 import type { GridData } from "../../lib/home-assistant";
 import { GRID_POLL_MS } from "../../lib/grid/config";
+import { isDay } from "../../lib/grid/day-mode";
 import { CameraRow } from "./CameraRow";
 import { ComicsCard } from "./ComicsCard";
 import { DevOpsStrip } from "./DevOpsStrip";
@@ -22,7 +23,9 @@ import { WeatherCard } from "./WeatherCard";
  * server-side), polled and pushed over its live stream. A failed read keeps the last good data on show,
  * marked stale in the header; the cards rest on their honest
  * unconfigured state only until the first good read. Each card is
- * isolated, so one that throws never takes the page with it.
+ * isolated, so one that throws never takes the page with it. While
+ * the sun is up the root carries data-day, which flips the palette
+ * tokens in globals.css; the cards themselves know no mode.
  */
 export const InformationGrid: React.FC = () => {
   const { data, stale } = usePolledFeed<GridData>(
@@ -45,7 +48,7 @@ export const InformationGrid: React.FC = () => {
   }, []);
 
   return (
-    <main className="dashboard-grid">
+    <main className="dashboard-grid" data-day={isDay(data) ? "true" : undefined}>
       <GridCardBoundary name="Header" style={{ gridColumn: "1 / -1", gridRow: 1 }}>
         <HeaderStrip
           motion={data?.motion ?? []}

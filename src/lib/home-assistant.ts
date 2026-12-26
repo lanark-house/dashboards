@@ -22,6 +22,7 @@ import {
   FRIGATE_TILES,
   MOTION_SENSORS,
 } from "./grid/config";
+import { readSun, type SunReading } from "./grid/day-mode";
 import { createForecastCache } from "./grid/forecast-cache";
 import { formatDayShort, formatTimePM } from "./grid/format";
 import { getLiveStates, onLiveChange, type HaState } from "./ha-live";
@@ -284,6 +285,8 @@ export interface GridData {
   /** Aurora notice for the weather card (NOAA SWPC), present only
    * when the sky is worth watching from Airdrie; null otherwise. */
   aurora: AuroraNotice | null;
+  /** Drives the grid's day mode; night when sun.sun is not usable. */
+  sun: SunReading;
   motion: MotionReading[];
   cameras: CameraReading[];
   fetchedAt: string;
@@ -488,6 +491,7 @@ export async function getGridData(): Promise<GridData | null> {
     sunset:
       typeof nextSetting === "string" ? formatTimePM(nextSetting) : null,
     aurora: await auroraPromise,
+    sun: readSun(sun),
     motion,
     cameras,
     fetchedAt: new Date().toISOString(),

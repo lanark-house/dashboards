@@ -71,7 +71,7 @@ export const TelemetryCard: React.FC<{ data: GridData | null }> = ({
               {data.locks.configured ? (
                 `${data.locks.locked} of ${data.locks.total} locked`
               ) : (
-                <span className="text-[var(--grid-pill-lavender)]">
+                <span className="text-[var(--grid-ink-lavender)]">
                   Not configured
                 </span>
               )}
