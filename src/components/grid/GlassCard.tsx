@@ -15,7 +15,8 @@ type RegisterRim = (element: HTMLElement) => () => void;
 const SheetContext = createContext<RegisterRim | null>(null);
 
 /** Writes the frame's size and origin, relative to each element, onto
- * the elements, so their rims are slices of one frame-sized sheet. */
+ * the elements, so their rims and glow are slices of one frame-sized
+ * sheet. */
 function alignToSheet(frame: HTMLElement, elements: Iterable<HTMLElement>): void {
   const sheet = frame.getBoundingClientRect();
   const measured = Array.from(
@@ -43,10 +44,10 @@ function useRimSheet(ref: React.RefObject<HTMLElement | null>): void {
 }
 
 /**
- * The grid frame, and the one sheet every rim border is cut from.
+ * The grid frame, and the one sheet every rim border and glow is cut from.
  * Each GlassCard and GlassChip inside registers here and is measured
- * against the frame's box, so a border's colour follows from where
- * the element sits on the screen.
+ * against the frame's box, so the colour of its light follows from
+ * where the element sits on the screen.
  */
 export const GlassFrame: React.FC<{
   children: React.ReactNode;
@@ -99,8 +100,8 @@ export const GlassFrame: React.FC<{
   );
 };
 
-/** A rim card: a pane of frosted glass whose border shows its slice of
- * the frame's sheet. */
+/** A rim card: a pane of frosted glass whose border and glow show its
+ * slice of the frame's sheet. */
 export const GlassCard: React.FC<React.ComponentPropsWithoutRef<"section">> = ({
   className = "",
   children,
