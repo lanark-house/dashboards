@@ -19,13 +19,17 @@ import { WeatherCard } from "./WeatherCard";
  * 1080x1920 six-row grid of live data — header pulse, the weather
  * and telemetry mirrors, live cameras, schedule, comics, and the
  * DevOps strip. Data comes from /api/grid (Home Assistant, read
- * server-side). A failed read keeps the last good data on show,
+ * server-side), polled and pushed over its live stream. A failed read keeps the last good data on show,
  * marked stale in the header; the cards rest on their honest
  * unconfigured state only until the first good read. Each card is
  * isolated, so one that throws never takes the page with it.
  */
 export const InformationGrid: React.FC = () => {
-  const { data, stale } = usePolledFeed<GridData>("/api/grid", GRID_POLL_MS);
+  const { data, stale } = usePolledFeed<GridData>(
+    "/api/grid",
+    GRID_POLL_MS,
+    "/api/grid/stream",
+  );
   // The clock starts unset: server-rendered text must not depend
   // on the server's clock, so the header paints its layout
   // placeholder until the client supplies the real time.

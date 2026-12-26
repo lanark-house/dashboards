@@ -69,7 +69,18 @@ export const MOTION_SENSORS: MotionSensorConfig[] = [
   { entityId: "binary_sensor.front_road_motion", label: "Front Road" },
 ];
 
-/** How often the grid re-reads Home Assistant. */
+/** Changes within this window reach the browser as one update. */
+export const STREAM_COALESCE_MS = 250;
+/** How often the live stream proves itself alive to the browser. */
+export const STREAM_PING_MS = 15_000;
+/** The forecast refreshes when the weather entity changes, and at
+ * least this often. */
+export const FORECAST_TTL_MS = 30 * 60_000;
+/** A forecast that cannot be refreshed is shown for at most this long. */
+export const FORECAST_HOLD_MS = 6 * 60 * 60_000;
+export const FORECAST_RETRY_MS = 15_000;
+/** How often the grid re-reads its data. State changes arrive sooner
+ * over the live stream; this covers whatever the stream misses. */
 export const GRID_POLL_MS = 30_000;
 /** Live Frigate stills refresh once a minute when nothing is happening. */
 export const FRIGATE_STILL_MS = 60_000;
