@@ -139,11 +139,19 @@
   --grid-backdrop: linear-gradient(155deg, #232B35 0%, #3A4E63 100%);
   --grid-ink: #F4F8FB;
   --grid-ink-muted: #B7C7D1;
+  --grid-ink-lavender: var(--grid-pill-lavender);
   --grid-pill-frog: #B8E6C8;
   --grid-pill-sky: #C7E4FA;
   --grid-pill-lavender: #DCD6F7;
   --grid-pill-caution: #FAD2C0;
   --grid-pill-alert: #F7C6D0;
+  --grid-pill-muted: rgba(255, 255, 255, 0.14);
+  --grid-edge: rgba(255, 255, 255, 0.12);
+  --grid-rest-fill: color-mix(in srgb, var(--grid-pill-lavender) 13%, transparent);
+  --grid-rest-edge: color-mix(in srgb, var(--grid-pill-lavender) 32%, transparent);
+  --calendar-marker-edge: var(--rim-frost);
+  --camera-ground: rgba(13, 18, 25, 0.55);
+  --camera-scrim: linear-gradient(to top, rgba(10, 15, 21, 0.78), transparent);
 
   /* Urgent alert severity washes, mixed once here so components
      bind a token instead of mixing their own. */
@@ -337,7 +345,7 @@ body {
     background: var(--glass-surface-snow);
     -webkit-backdrop-filter: blur(var(--glass-blur-snow)) saturate(120%);
     backdrop-filter: blur(var(--glass-blur-snow)) saturate(120%);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 0 0 1px var(--grid-edge);
     color: var(--ink-glass);
   }
 
@@ -417,17 +425,17 @@ body {
     width: 21px;
     height: 23px;
     border-radius: 4px;
-    box-shadow: inset 0 0 0 1px var(--rim-frost);
+    box-shadow: inset 0 0 0 1px var(--calendar-marker-edge);
   }
   .calendar-marker::before {
     content: "";
     width: 100%;
     height: 5px;
-    background: var(--rim-frost);
+    background: var(--calendar-marker-edge);
   }
 
-  /* Glass without backdrop-filter: a near-opaque slate fill keeps
-     the twilight ink pair legible. */
+  /* Glass without backdrop-filter: a near-opaque fill keeps the
+     glass ink pair legible. */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .glass-panel,
     .froggy-glass-card {
@@ -500,8 +508,9 @@ body {
    with 10px padding and 10px gaps they account for every pixel of
    the 1920px height. No scrollbars, no reflow. */
 .dashboard-grid {
-  /* The grid's glass always sits over the twilight slate, so the
-     glass ink pair is the flipped twilight pair throughout. */
+  /* By default the grid's glass sits over the twilight slate, so the
+     glass ink pair is the twilight pair; the day palette below flips
+     it with the backdrop. */
   --ink-glass: #F4F8FB;
   --ink-glass-muted: #B7C7D1;
   width: 1080px;
@@ -515,6 +524,46 @@ body {
   overflow: hidden;
   background: var(--grid-backdrop);
   color: var(--grid-ink);
+}
+
+/* Day: the same grid in daylight. While the sun is above the horizon
+   the grid root carries data-day, and these tokens flip together —
+   backdrop, ink, glass fills, scrims and edges. The rim gradient and
+   the pill fills are the design's constants and stay as they are. */
+.dashboard-grid[data-day="true"] {
+  --grid-backdrop: linear-gradient(155deg, #A9CBE5 0%, #D5E3F0 100%);
+  --ink-glass: #18262E;
+  --ink-glass-muted: #46535A;
+  --grid-ink: var(--ink-glass);
+  --grid-ink-muted: var(--ink-glass-muted);
+  --ink-sheet-muted: var(--ink-glass-muted);
+  --grid-ink-lavender: #4A3D73;
+  --glass-surface-snow: var(--glass-surface-light);
+  --glass-surface-deep: var(--glass-surface-light);
+  --glass-surface-fallback: rgba(232, 241, 248, 0.94);
+  --glass-chip-veil: rgba(255, 255, 255, 0.28);
+  --grid-edge: rgba(62, 84, 96, 0.16);
+  --grid-pill-muted: rgba(255, 255, 255, 0.6);
+  --grid-rest-fill: color-mix(in srgb, var(--grid-pill-lavender) 45%, transparent);
+  --grid-rest-edge: color-mix(in srgb, var(--grid-ink-lavender) 18%, transparent);
+  --calendar-marker-edge: rgba(62, 84, 96, 0.32);
+  --camera-ground: rgba(255, 255, 255, 0.42);
+  /* Held near-opaque behind the label, so dark ink stays legible over
+     a dark still, and faded out above it. */
+  --camera-scrim: linear-gradient(
+    to top,
+    rgba(240, 246, 250, 0.92) 0%,
+    rgba(240, 246, 250, 0.82) 70%,
+    transparent 100%
+  );
+  --comic-mat-ground: rgba(169, 203, 229, 0.28);
+  --shadow-chip:
+    0 4px 10px -6px rgba(62, 84, 96, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  --glow-rim-outer:
+    0 6px 18px -8px rgba(62, 84, 96, 0.4),
+    -5px -5px 20px -3px color-mix(in srgb, var(--rim-critical-alert) 42%, transparent),
+    5px 5px 20px -3px color-mix(in srgb, var(--rim-daylight-sun) 38%, transparent);
 }
 
 /* Flat frosted card for the grid's utility rows: snow glass and
@@ -548,8 +597,8 @@ body {
 .grid-pill--caution { background: var(--grid-pill-caution); }
 .grid-pill--alert { background: var(--grid-pill-alert); }
 .grid-pill--muted {
-  background: rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  background: var(--grid-pill-muted);
+  box-shadow: inset 0 0 0 1px var(--grid-edge);
   color: var(--grid-ink);
 }
 
@@ -564,21 +613,21 @@ body {
   gap: 6px;
   height: 100%;
   border-radius: var(--inner-radius);
-  background: color-mix(in srgb, var(--grid-pill-lavender) 13%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--grid-pill-lavender) 32%, transparent);
-  color: var(--grid-pill-lavender);
+  background: var(--grid-rest-fill);
+  box-shadow: inset 0 0 0 1px var(--grid-rest-edge);
+  color: var(--grid-ink-lavender);
   text-align: center;
   padding: 10px;
 }
 
-/* Camera tiles: dark frosted frames, stills cover-filled, with a
+/* Camera tiles: frosted frames, stills cover-filled, with a
    corner scrim carrying the name and status. */
 .camera-tile {
   position: relative;
   border-radius: var(--inner-radius);
   overflow: hidden;
-  background: rgba(13, 18, 25, 0.55);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  background: var(--camera-ground);
+  box-shadow: inset 0 0 0 1px var(--grid-edge);
   min-height: 0;
 }
 .camera-tile img.camera-still {
@@ -599,7 +648,7 @@ body {
   justify-content: space-between;
   gap: 8px;
   padding: 14px 10px 7px;
-  background: linear-gradient(to top, rgba(10, 15, 21, 0.78), transparent);
+  background: var(--camera-scrim);
   color: var(--grid-ink);
 }
 
