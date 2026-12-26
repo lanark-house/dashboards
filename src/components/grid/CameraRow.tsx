@@ -1,14 +1,17 @@
 "use client";
 
-import React, { useEffect, useReducer, useState } from "react";
+import React, {
+  useEffect,
+  useReducer,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import type { CameraReading } from "../../lib/home-assistant";
-import { frigateTileMode } from "../../lib/grid/camera-mode";
+import { frigateTileView, type PersonEvent } from "../../lib/grid/camera-mode";
 import {
   FRIGATE_EVENT_POLL_MS,
-  FRIGATE_STILL_MS,
   FRIGATE_TILES,
-  STILL_RETRY_MS,
   TRAFFIC_STILL_MS,
   TRAFFIC_TILES,
   type TrafficTileConfig,
@@ -17,36 +20,55 @@ import { formatTimePM, relativeAge } from "../../lib/grid/format";
 import { loadEnvelope } from "../../lib/grid/polled-feed";
 import {
   EMPTY_STILL,
+  isHeld,
+  nextStillDelay,
   stampSrc,
   stillFrames,
+  stillPhase,
   stillReducer,
 } from "../../lib/grid/still";
 import { GridCardBoundary } from "./GridCardBoundary";
 import { UnconfiguredState } from "./UnconfiguredState";
 
-interface PersonEvent {
-  eventId: string;
-  startTime: string;
+function subscribeVisibility(onChange: () => void) {
+  document.addEventListener("visibilitychange", onChange);
+  return () => document.removeEventListener("visibilitychange", onChange);
+}
+
+function useDocumentHidden(): boolean {
+  return useSyncExternalStore(
+    subscribeVisibility,
+    () => document.hidden,
+    () => false,
+  );
 }
 
 /**
  * One tile's still: the frames to mount and the state behind them.
- * Every attempt is a freshly stamped source — on the refresh cadence
- * while frames load, sooner after a failure — so a tile always finds
- * its way back. Nothing mounts before hydration, when a frame could
- * finish or fail without its handlers.
+ * Every attempt is a freshly stamped source — see `nextStillDelay` for
+ * the cadence — so a tile always finds its way back. A paused still
+ * starts no new attempts. Nothing mounts before hydration, when a frame
+ * could finish or fail without its handlers.
  */
-function useStill(base: string | null, refreshMs: number) {
+function useStill(base: string, refreshMs: number, paused = false) {
   const [stamp, setStamp] = useState<number | null>(null);
   const [state, dispatch] = useReducer(stillReducer, EMPTY_STILL);
-  const src = base && stamp !== null ? stampSrc(base, stamp) : null;
-  const failed = src !== null && state.failedSrc === src;
+  const src = stamp !== null ? stampSrc(base, stamp) : null;
+  const phase = stillPhase(state, src);
 
   useEffect(() => {
-    const delay = stamp === null ? 0 : failed ? STILL_RETRY_MS : refreshMs;
-    const timer = setTimeout(() => setStamp(Date.now()), delay);
+    if (paused) return;
+    const timer = setTimeout(
+      () => {
+        const at = Date.now();
+        // An attempt that never answered counts as a failed one.
+        if (src && phase === "loading") dispatch({ type: "failed", src, at });
+        setStamp(at);
+      },
+      nextStillDelay(phase, stamp, refreshMs, Date.now()),
+    );
     return () => clearTimeout(timer);
-  }, [stamp, failed, refreshMs]);
+  }, [src, stamp, phase, refreshMs, paused]);
 
   return { state, dispatch, frames: stillFrames(state, src) };
 }
@@ -64,9 +86,11 @@ const StillFrames: React.FC<{
         className="camera-still"
         style={{ opacity: src === state.shown?.src ? 1 : 0 }}
         src={src}
+        // Decoded with the paint that reveals it, so a swap never flashes.
+        decoding="sync"
         alt={src === state.shown?.src ? alt : ""}
         onLoad={() => dispatch({ type: "loaded", src, at: Date.now() })}
-        onError={() => dispatch({ type: "failed", src })}
+        onError={() => dispatch({ type: "failed", src, at: Date.now() })}
       />
     ))}
     {!state.shown && state.failedSrc && (
@@ -128,19 +152,19 @@ const FrigateTile: React.FC<{
     };
   }, [entityId]);
 
-  const mode = frigateTileMode(event?.startTime ?? null, now.getTime());
+  const view = frigateTileView(entityId, event, now.getTime());
+  const hidden = useDocumentHidden();
   const still = useStill(
-    mode === "event" && event
-      ? `/api/cameras/frigate/${entityId}/event/snapshot?event=${event.eventId}`
-      : `/api/cameras/frigate/${entityId}`,
-    FRIGATE_STILL_MS,
+    view.stillUrl,
+    view.stillMs,
+    hidden && view.mode === "live",
   );
-  const { shown, failedSrc } = still.state;
+  const { shown } = still.state;
 
   let pill: React.ReactNode = (
     <span className="grid-pill grid-pill--muted">No signal</span>
   );
-  if (shown && failedSrc) {
+  if (shown && isHeld(still.state)) {
     // The held frame is no longer live, so it says when it was.
     pill = (
       <span className="grid-pill grid-pill--lavender">
@@ -203,7 +227,7 @@ const TrafficTile: React.FC<{
 
 /**
  * Row 3: live vision. Two Frigate tiles — a person event's
- * snapshot while that event is fresh, otherwise a live still
+ * snapshot while that event is fresh, otherwise a 1 Hz live still
  * (proxied from Home Assistant, token server-side) — and two
  * public traffic stills. The split is configuration — see
  * lib/grid/config.ts.
