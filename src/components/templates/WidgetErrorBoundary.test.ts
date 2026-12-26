@@ -1,5 +1,5 @@
 import React from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DegradedPlaceholder } from "../atoms/DegradedPlaceholder";
 import { WidgetErrorBoundary } from "./WidgetErrorBoundary";
 
@@ -31,6 +31,38 @@ describe("WidgetErrorBoundary", () => {
       label: "Broken widget resting",
       className: "w-full h-full",
     });
+  });
+
+  it("renders a caller's fallback instead of the placeholder", () => {
+    const fallback = React.createElement("section", null, "resting");
+    const boundary = new WidgetErrorBoundary({
+      name: "broken",
+      fallback,
+      children: null,
+    });
+    boundary.state = { hasError: true };
+    expect(boundary.render()).toBe(fallback);
+  });
+
+  it("retries on every failure, at the caller's cadence", () => {
+    vi.useFakeTimers();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const boundary = new WidgetErrorBoundary({
+      name: "broken",
+      retryMs: 500,
+      children: null,
+    });
+    const setState = vi.spyOn(boundary, "setState").mockReturnValue();
+    boundary.componentDidCatch(new Error("first"));
+    vi.advanceTimersByTime(499);
+    expect(setState).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(setState).toHaveBeenLastCalledWith({ hasError: false });
+    boundary.componentDidCatch(new Error("second"));
+    vi.advanceTimersByTime(500);
+    expect(setState).toHaveBeenCalledTimes(2);
+    log.mockRestore();
+    vi.useRealTimers();
   });
 
   it("falls back to the default resting label", () => {

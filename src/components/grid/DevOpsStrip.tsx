@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
+
+import { usePolledFeed } from "./usePolledFeed";
 
 interface WorkPerformance {
   openPRs?: number;
@@ -15,33 +17,15 @@ interface WorkPerformance {
  * bottom, out of the way. Its route has no source wired today —
  * the strip rests on the calm paused state rather than invented
  * vitals. When the route ever answers with real data, the strip
- * renders it as compact metrics. It spans the full width: no
+ * renders it as compact metrics, and holds the last good ones
+ * through a failed refresh. It spans the full width: no
  * second utility card exists without a real source behind it.
  */
 export const DevOpsStrip: React.FC = () => {
-  const [data, setData] = useState<WorkPerformance | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const poll = async () => {
-      try {
-        const res = await fetch("/api/work-performance");
-        const json = (await res.json()) as {
-          status: string;
-          data: WorkPerformance | null;
-        };
-        if (!cancelled) setData(json.status === "success" ? json.data : null);
-      } catch {
-        if (!cancelled) setData(null);
-      }
-    };
-    void poll();
-    const timer = setInterval(poll, 60_000);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
-  }, []);
+  const { data, stale } = usePolledFeed<WorkPerformance>(
+    "/api/work-performance",
+    60_000,
+  );
 
   return (
     <footer
@@ -62,6 +46,9 @@ export const DevOpsStrip: React.FC = () => {
       </span>
       {data ? (
         <div className="flex items-center gap-5 text-[15px] tabular-nums">
+          {stale && (
+            <span className="grid-pill grid-pill--lavender">Feed paused</span>
+          )}
           {data.openPRs !== undefined && (
             <span>
               Open PRs{" "}

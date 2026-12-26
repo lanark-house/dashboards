@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 
+import { COMICS_RELOAD_MS } from "../../lib/grid/config";
 import { IframeWidget } from "../organisms/IframeWidget";
 import { GlassCard, GlassChip } from "./GlassCard";
 
@@ -21,10 +22,16 @@ export const ComicsCard: React.FC = () => {
   // finishes loading before React attaches its onLoad handler is
   // reported as a failed page, so the load starts after mount.
   const [mounted, setMounted] = useState(false);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setMounted(true));
     return () => cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => setReload((n) => n + 1), COMICS_RELOAD_MS);
+    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -68,7 +75,7 @@ export const ComicsCard: React.FC = () => {
               transform: `scale(${scale})`,
             }}
           >
-            <IframeWidget src="https://m.xkcd.com/" title="xkcd" />
+            <IframeWidget key={reload} src="https://m.xkcd.com/" title="xkcd" />
           </div>
         ) : null}
       </GlassChip>

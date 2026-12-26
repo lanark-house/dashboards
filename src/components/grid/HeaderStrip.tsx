@@ -3,7 +3,7 @@
 import React from "react";
 
 import type { MotionReading } from "../../lib/home-assistant";
-import { formatClock, motionPill } from "../../lib/grid/format";
+import { formatClock, formatTimePM, motionPill } from "../../lib/grid/format";
 
 interface HeaderStripProps {
   motion: MotionReading[];
@@ -11,6 +11,8 @@ interface HeaderStripProps {
   presenceName: string;
   /** Null until the client supplies the time (see InformationGrid). */
   now: Date | null;
+  /** When the data on show was read, while newer reads are failing. */
+  staleSince: string | null;
 }
 
 /**
@@ -23,6 +25,7 @@ export const HeaderStrip: React.FC<HeaderStripProps> = ({
   presence,
   presenceName,
   now,
+  staleSince,
 }) => {
   const clock = now ? formatClock(now) : null;
   const pillNow = now ?? new Date();
@@ -58,6 +61,11 @@ export const HeaderStrip: React.FC<HeaderStripProps> = ({
         )}
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">
+        {staleSince && (
+          <span className="grid-pill grid-pill--lavender">
+            Feed paused · as of {formatTimePM(staleSince)}
+          </span>
+        )}
         <span className={`grid-pill grid-pill--${presencePill.tone}`}>
           {presencePill.text}
         </span>

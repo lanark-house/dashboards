@@ -6,6 +6,10 @@ interface WidgetErrorBoundaryProps {
   name: string;
   /** Placeholder label shown while the widget is isolated. */
   label?: string;
+  /** Rendered in place of the degraded placeholder when given. */
+  fallback?: React.ReactNode;
+  /** Delay before each retry; defaults to one minute. */
+  retryMs?: number;
   children: React.ReactNode;
 }
 
@@ -44,7 +48,7 @@ export class WidgetErrorBoundary extends React.Component<
       this.retryTimer = setTimeout(() => {
         this.retryTimer = null;
         this.setState({ hasError: false });
-      }, RETRY_MS);
+      }, this.props.retryMs ?? RETRY_MS);
       // A pending retry must never hold a test runner or server open.
       const timer = this.retryTimer as unknown as { unref?: () => void };
       if (typeof timer.unref === "function") timer.unref();
@@ -60,6 +64,7 @@ export class WidgetErrorBoundary extends React.Component<
 
   render(): React.ReactNode {
     if (this.state.hasError) {
+      if (this.props.fallback !== undefined) return this.props.fallback;
       return (
         <DegradedPlaceholder
           label={this.props.label ?? "Widget resting"}

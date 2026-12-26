@@ -73,6 +73,11 @@ export const MOTION_SENSORS: MotionSensorConfig[] = [
 export const GRID_POLL_MS = 30_000;
 /** Live Frigate stills refresh once a minute when nothing is happening. */
 export const FRIGATE_STILL_MS = 60_000;
+/** How soon any camera tile retries after a still fails to load. */
+export const STILL_RETRY_MS = 10_000;
+/** The comics embed is remounted hourly: a frame cannot report every
+ * failed load, so this bounds how long a dead page stays up. */
+export const COMICS_RELOAD_MS = 60 * 60_000;
 /** How often a tile re-checks Frigate for a newer person event. */
 export const FRIGATE_EVENT_POLL_MS = 30_000;
 /** A person-event snapshot holds the tile for at most three minutes

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   parseIframeProps,
@@ -13,6 +13,9 @@ import { Spinner } from "../atoms/Spinner";
  * gives up and rests on its placard. */
 const LOAD_TIMEOUT_MS = 10_000;
 
+/** How long a failed frame rests before the page is tried again. */
+const RETRY_MS = 60_000;
+
 interface IframeWidgetProps {
   /** The page to embed; must be an https URL. Supplied by the
    * composition item's props, never hardcoded per page. */
@@ -21,7 +24,11 @@ interface IframeWidgetProps {
   title?: unknown;
 }
 
-const IframeFrame: React.FC<IframeProps> = ({ src, title }) => {
+const IframeFrame: React.FC<IframeProps & { onRetry: () => void }> = ({
+  src,
+  title,
+  onRetry,
+}) => {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const loadedRef = useRef(false);
@@ -32,6 +39,12 @@ const IframeFrame: React.FC<IframeProps> = ({ src, title }) => {
     }, LOAD_TIMEOUT_MS);
     return () => clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    if (!failed) return;
+    const timer = setTimeout(onRetry, RETRY_MS);
+    return () => clearTimeout(timer);
+  }, [failed, onRetry]);
 
   if (failed) {
     return (
@@ -81,11 +94,14 @@ const IframeFrame: React.FC<IframeProps> = ({ src, title }) => {
  * for framed sites to navigate their own pages) and nothing else —
  * no top navigation, popups, or forms. A page that errors, or
  * produces no load event within the timeout, rests on the standard
- * degraded placard instead of a blank tile. The frame remounts
+ * degraded placard instead of a blank tile, and is tried again a
+ * minute later. The frame remounts
  * when the configured page changes, so load state never leaks from
  * one page to the next.
  */
 export const IframeWidget: React.FC<IframeWidgetProps> = ({ src, title }) => {
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
   const parsed = parseIframeProps(
     typeof src === "string" || typeof title === "string"
       ? { src, title }
@@ -102,5 +118,12 @@ export const IframeWidget: React.FC<IframeWidgetProps> = ({ src, title }) => {
     );
   }
 
-  return <IframeFrame key={parsed.src} src={parsed.src} title={parsed.title} />;
+  return (
+    <IframeFrame
+      key={`${attempt}:${parsed.src}`}
+      src={parsed.src}
+      title={parsed.title}
+      onRetry={retry}
+    />
+  );
 };

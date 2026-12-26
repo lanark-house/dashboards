@@ -7,9 +7,11 @@ import { GRID_POLL_MS } from "../../lib/grid/config";
 import { CameraRow } from "./CameraRow";
 import { ComicsCard } from "./ComicsCard";
 import { DevOpsStrip } from "./DevOpsStrip";
+import { GridCardBoundary } from "./GridCardBoundary";
 import { HeaderStrip } from "./HeaderStrip";
 import { ScheduleRow } from "./ScheduleRow";
 import { TelemetryCard } from "./TelemetryCard";
+import { usePolledFeed } from "./usePolledFeed";
 import { WeatherCard } from "./WeatherCard";
 
 /**
@@ -17,37 +19,17 @@ import { WeatherCard } from "./WeatherCard";
  * 1080x1920 six-row grid of live data — header pulse, the weather
  * and telemetry mirrors, live cameras, schedule, comics, and the
  * DevOps strip. Data comes from /api/grid (Home Assistant, read
- * server-side); when the feed is down every card rests on its
- * honest unconfigured state.
+ * server-side). A failed read keeps the last good data on show,
+ * marked stale in the header; the cards rest on their honest
+ * unconfigured state only until the first good read. Each card is
+ * isolated, so one that throws never takes the page with it.
  */
 export const InformationGrid: React.FC = () => {
-  const [data, setData] = useState<GridData | null>(null);
+  const { data, stale } = usePolledFeed<GridData>("/api/grid", GRID_POLL_MS);
   // The clock starts unset: server-rendered text must not depend
   // on the server's clock, so the header paints its layout
   // placeholder until the client supplies the real time.
   const [now, setNow] = useState<Date | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const poll = async () => {
-      try {
-        const res = await fetch("/api/grid");
-        const json = (await res.json()) as {
-          status: string;
-          data: GridData | null;
-        };
-        if (!cancelled) setData(json.status === "success" ? json.data : null);
-      } catch {
-        if (!cancelled) setData(null);
-      }
-    };
-    void poll();
-    const timer = setInterval(poll, GRID_POLL_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
-  }, []);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setNow(new Date()));
@@ -60,21 +42,32 @@ export const InformationGrid: React.FC = () => {
 
   return (
     <main className="dashboard-grid">
-      <HeaderStrip
-        motion={data?.motion ?? []}
-        presence={data?.presence ?? "unknown"}
-        presenceName={data?.presenceName ?? "Resident"}
-        now={now}
-      />
-      <WeatherCard data={data} />
-      <TelemetryCard data={data} />
+      <GridCardBoundary name="Header" style={{ gridColumn: "1 / -1", gridRow: 1 }}>
+        <HeaderStrip
+          motion={data?.motion ?? []}
+          presence={data?.presence ?? "unknown"}
+          presenceName={data?.presenceName ?? "Resident"}
+          now={now}
+          staleSince={stale ? (data?.fetchedAt ?? null) : null}
+        />
+      </GridCardBoundary>
+      <GridCardBoundary name="Weather" style={{ gridColumn: "1 / span 6", gridRow: 2 }}>
+        <WeatherCard data={data} />
+      </GridCardBoundary>
+      <GridCardBoundary name="Home telemetry" style={{ gridColumn: "7 / span 6", gridRow: 2 }}>
+        <TelemetryCard data={data} />
+      </GridCardBoundary>
       <CameraRow cameras={data?.cameras ?? []} now={now ?? new Date()} />
       <ScheduleRow
         calendarsConfigured={data?.calendarsConfigured ?? false}
         feedDown={!data}
       />
-      <ComicsCard />
-      <DevOpsStrip />
+      <GridCardBoundary name="Comics" style={{ gridColumn: "1 / -1", gridRow: 5 }}>
+        <ComicsCard />
+      </GridCardBoundary>
+      <GridCardBoundary name="DevOps" style={{ gridColumn: "1 / -1", gridRow: 6 }}>
+        <DevOpsStrip />
+      </GridCardBoundary>
     </main>
   );
 };
