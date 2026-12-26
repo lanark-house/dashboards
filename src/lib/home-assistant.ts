@@ -28,6 +28,10 @@ import { readSun, type SunReading } from "./grid/day-mode";
 import { createForecastCache } from "./grid/forecast-cache";
 import { formatDayShort, formatTimePM } from "./grid/format";
 import { phoneReading, type PhoneReading } from "./grid/phone";
+import {
+  createNotificationFeed,
+  type NotificationReading,
+} from "./grid/notifications";
 import { getLiveStates, onLiveChange, type HaState } from "./ha-live";
 import { processSingleton } from "./process-singleton";
 import { parseAqhi, type AqhiData } from "./air-quality";
@@ -291,6 +295,8 @@ export interface GridData {
   sun: SunReading;
   motion: MotionReading[];
   cameras: CameraReading[];
+  /** Recent phone notifications, newest first. */
+  notifications: NotificationReading[];
   fetchedAt: string;
 }
 
@@ -339,6 +345,8 @@ const SUN_ENTITY = "sun.sun";
 const HOME_TEMPERATURE_ENTITY = "sensor.home_temperature";
 const HOME_HUMIDITY_ENTITY = "sensor.home_humidity";
 const GARAGE_TEMPERATURE_ENTITY = "sensor.garage_garage_habi_air_temperature";
+/** The companion app's Last Notification sensor on Colton's phone. */
+const LAST_NOTIFICATION_ENTITY = "sensor.pixel_6_pro_last_notification";
 
 /** The entities and whole domains getGridData reads. */
 const GRID_ENTITIES = new Set([
@@ -349,6 +357,7 @@ const GRID_ENTITIES = new Set([
   HOME_TEMPERATURE_ENTITY,
   HOME_HUMIDITY_ENTITY,
   GARAGE_TEMPERATURE_ENTITY,
+  LAST_NOTIFICATION_ENTITY,
   ...MOTION_SENSORS.map((sensor) => sensor.entityId),
   ...FRIGATE_TILES.flatMap((tile) => [
     tile.entityId,
@@ -390,7 +399,19 @@ export function onForecastRefresh(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+const notificationFeed = () =>
+  processSingleton("notifications", () =>
+    createNotificationFeed({
+      entityId: LAST_NOTIFICATION_ENTITY,
+      onChange: onLiveChange,
+      states: getLiveStates,
+    }),
+  );
+
 export async function getGridData(): Promise<GridData | null> {
+  // Watching starts before the first read, so nothing the live
+  // connection reports goes uncaptured.
+  const notifications = notificationFeed();
   const states = await fetchStates();
   if (!states) return null;
 
@@ -490,6 +511,7 @@ export async function getGridData(): Promise<GridData | null> {
     sun: readSun(sun),
     motion,
     cameras,
+    notifications: notifications.readings(),
     fetchedAt: new Date().toISOString(),
   };
 }

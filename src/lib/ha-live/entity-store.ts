@@ -8,6 +8,8 @@ export interface HaState {
   state: string;
   attributes: Record<string, unknown>;
   last_changed?: string;
+  /** Also moves when only the attributes change. */
+  last_updated?: string;
 }
 
 interface CompressedState {
@@ -17,6 +19,8 @@ interface CompressedState {
   a?: Record<string, unknown>;
   /** last_changed, epoch seconds */
   lc?: number;
+  /** last_updated, epoch seconds; sent only when it differs from lc */
+  lu?: number;
 }
 
 export interface EntitiesEvent {
@@ -48,6 +52,7 @@ export class EntityStore {
         state: added.s ?? "unknown",
         attributes: added.a ?? {},
         last_changed: toIso(added.lc),
+        last_updated: toIso(added.lu ?? added.lc),
       });
       touched.push(id);
     }
@@ -61,6 +66,8 @@ export class EntityStore {
         state: diff["+"]?.s ?? current.state,
         attributes,
         last_changed: toIso(diff["+"]?.lc) ?? current.last_changed,
+        last_updated:
+          toIso(diff["+"]?.lu ?? diff["+"]?.lc) ?? current.last_updated,
       });
       touched.push(id);
     }
