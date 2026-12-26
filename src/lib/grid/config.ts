@@ -88,6 +88,11 @@ export const GRID_POLL_MS = 30_000;
 export const FRIGATE_LIVE_MS = 1_000;
 /** An event's snapshot is re-read once a minute while it is on show. */
 export const FRIGATE_SNAPSHOT_MS = 60_000;
+/** A tile holding an event loops this much of the clip's opening. */
+export const CLIP_LOOP_SECONDS = 5;
+/** How soon a clip that failed is tried again: Frigate may still be
+ * writing the recording when the event is first seen. */
+export const CLIP_RETRY_MS = 10_000;
 /** How soon a slow-cadence still retries after it fails to load. */
 export const STILL_RETRY_MS = 10_000;
 /** How long a still may load before a faster cadence gives up on it. */
@@ -100,7 +105,7 @@ export const STILL_HELD_MS = 10_000;
 export const COMICS_RELOAD_MS = 60 * 60_000;
 /** How often a tile re-checks Frigate for a newer person event. */
 export const FRIGATE_EVENT_POLL_MS = 30_000;
-/** A person-event snapshot holds the tile for at most three minutes
+/** A person event holds the tile for at most three minutes
  * after the event starts; past that the tile is a live still again. */
 export const FRIGATE_EVENT_MAX_AGE_MS = 180_000;
 /** Calgary stills update about once a minute at the source and

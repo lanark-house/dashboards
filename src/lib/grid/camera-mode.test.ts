@@ -15,7 +15,7 @@ describe("frigateTileMode", () => {
     expect(frigateTileMode(null, NOW)).toBe("live");
   });
 
-  it("shows the event snapshot while the event is fresh", () => {
+  it("shows the event while the event is fresh", () => {
     expect(frigateTileMode(iso(NOW - 30_000), NOW)).toBe("event");
     expect(frigateTileMode(iso(NOW - FRIGATE_EVENT_MAX_AGE_MS), NOW)).toBe(
       "event",
@@ -45,16 +45,18 @@ describe("frigateTileView", () => {
         mode: "live",
         stillUrl: "/api/cameras/frigate/camera.x",
         stillMs: FRIGATE_LIVE_MS,
+        clipUrl: null,
       });
     }
     expect(FRIGATE_LIVE_MS).toBe(1_000);
   });
 
-  it("shows the event's snapshot at its own cadence while fresh", () => {
+  it("plays the event's clip over its snapshot while fresh", () => {
     expect(frigateTileView("camera.x", fresh, NOW)).toEqual({
       mode: "event",
       stillUrl: "/api/cameras/frigate/camera.x/event/snapshot?event=17.5-abc",
       stillMs: FRIGATE_SNAPSHOT_MS,
+      clipUrl: "/api/cameras/frigate/camera.x/event/clip?event=17.5-abc",
     });
   });
 });

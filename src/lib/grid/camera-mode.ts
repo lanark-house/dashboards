@@ -14,10 +14,12 @@ export interface FrigateTileView {
   /** The still's route, and how often it refreshes. */
   stillUrl: string;
   stillMs: number;
+  /** The clip that plays over the still; null in live mode. */
+  clipUrl: string | null;
 }
 
 /**
- * What a Frigate tile shows: the latest person event's snapshot
+ * What a Frigate tile shows: the latest person event
  * while that event is fresh (at most FRIGATE_EVENT_MAX_AGE_MS
  * old), otherwise the camera's live still.
  */
@@ -43,7 +45,13 @@ export function frigateTileView(
       mode: "event",
       stillUrl: `${base}/event/snapshot${query}`,
       stillMs: FRIGATE_SNAPSHOT_MS,
+      clipUrl: `${base}/event/clip${query}`,
     };
   }
-  return { mode: "live", stillUrl: base, stillMs: FRIGATE_LIVE_MS };
+  return {
+    mode: "live",
+    stillUrl: base,
+    stillMs: FRIGATE_LIVE_MS,
+    clipUrl: null,
+  };
 }

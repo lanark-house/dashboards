@@ -12,7 +12,7 @@ data:
   HOME_ASSISTANT_URL: "https://homeassistant.home.svc"
   HOME_ASSISTANT_TLS_SERVERNAME: "assistant.lanark.house"
   # Frigate's in-cluster Service address. The grid's camera tiles
-  # read person events and their snapshots from it; without the
+  # read person events, their snapshots and clips from it; without the
   # variable the tiles serve live stills only.
   FRIGATE_URL: "http://frigate.frigate.svc:5000"
   # The alert store persists to this JSON file when the variable is set.

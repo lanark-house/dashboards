@@ -8,6 +8,8 @@
  * live stills through Home Assistant.
  */
 
+import { clipRequestHeaders, isClipStatus } from "./grid/clip";
+
 export interface FrigatePersonEvent {
   id: string;
   /** ISO timestamp of the event's start. */
@@ -97,4 +99,41 @@ export async function fetchEventSnapshot(
     body: await response.arrayBuffer(),
     contentType: response.headers.get("content-type") ?? "image/jpeg",
   };
+}
+
+/** How long Frigate may take to start answering with a clip, which it
+ * can assemble from its recordings on request. */
+const CLIP_HEADERS_TIMEOUT_MS = 15_000;
+
+/**
+ * The recorded clip for one event, as Frigate's own streaming response.
+ * The time limit covers only the wait for headers, so it never cuts a
+ * body short; `signal` ends the transfer when the browser goes away.
+ */
+export async function fetchEventClip(
+  eventId: string,
+  range: string | null,
+  signal: AbortSignal,
+): Promise<Response | null> {
+  const base = frigateUrl();
+  if (!base) return null;
+  const waiting = new AbortController();
+  const timer = setTimeout(() => waiting.abort(), CLIP_HEADERS_TIMEOUT_MS);
+  try {
+    const response = await fetch(
+      `${base}/api/events/${encodeURIComponent(eventId)}/clip.mp4`,
+      {
+        cache: "no-store",
+        headers: clipRequestHeaders(range),
+        signal: AbortSignal.any([signal, waiting.signal]),
+      },
+    );
+    if (isClipStatus(response.status)) return response;
+    await response.body?.cancel();
+    return null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
