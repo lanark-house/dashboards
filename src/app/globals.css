@@ -100,12 +100,12 @@
      These are strengths only: how much of the sheet shows in the
      ambient wash across the glass, in the halo outside the card, and
      along the card's inner edge. The colour is always the sheet's. */
-  --glow-rim-wash: 16%;
-  --glow-rim-outer: 60%;
-  --glow-rim-inner: 42%;
-  --glow-rim-blur: 10px;
-  --glow-rim-reach: 30px;
-  --glow-rim-depth: 28px;
+  --glow-rim-wash: 34%;
+  --glow-rim-outer: 90%;
+  --glow-rim-inner: 55%;
+  --glow-rim-blur: 18px;
+  --glow-rim-reach: 44px;
+  --glow-rim-depth: 48px;
   --shadow-chip:
     0 6px 14px -6px rgba(10, 16, 24, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.10);
