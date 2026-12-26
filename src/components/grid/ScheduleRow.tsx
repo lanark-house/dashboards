@@ -2,47 +2,91 @@
 
 import React from "react";
 
+import { arrivalAge } from "../../lib/grid/format";
+import type { NotificationReading } from "../../lib/grid/notifications";
 import { GridCardBoundary } from "./GridCardBoundary";
 import { UnconfiguredState } from "./UnconfiguredState";
 
+/** One notification: its title (or app) and age, then its text. */
+const NotificationItem: React.FC<{
+  notification: NotificationReading;
+  now: Date;
+}> = ({ notification: { title, text, app, receivedAt }, now }) => {
+  const heading = title ?? app;
+  return (
+    <li className="w-full">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="min-w-0 truncate text-[14px] font-semibold">
+          {heading ?? text}
+        </span>
+        <time
+          dateTime={receivedAt}
+          className="shrink-0 text-[12px] tabular-nums text-[var(--grid-ink-muted)]"
+        >
+          {arrivalAge(receivedAt, now)}
+        </time>
+      </div>
+      {heading && text && text !== heading && (
+        <div className="line-clamp-2 break-words text-[12px] leading-snug text-[var(--grid-ink-muted)]">
+          {text}
+        </div>
+      )}
+    </li>
+  );
+};
+
 interface ScheduleRowProps {
-  calendarsConfigured: boolean;
+  notifications: NotificationReading[];
+  now: Date;
   feedDown: boolean;
 }
 
 /**
- * Row 4: calendars and community events. Neither source exists
- * today — Home Assistant reports no calendar.* entities and no
- * community event feed is configured — so both cards rest in
- * their unconfigured state until a real source is wired. No event
- * is ever invented to fill the space.
+ * Row 4: recent phone notifications and community events. The
+ * notifications are those the server has captured since it started;
+ * no community event feed is configured, so that card rests in its
+ * unconfigured state until a real source is wired. Nothing is ever
+ * invented to fill the space.
  */
 export const ScheduleRow: React.FC<ScheduleRowProps> = ({
-  calendarsConfigured,
+  notifications,
+  now,
   feedDown,
 }) => (
   <>
-    <GridCardBoundary name="Calendars" style={{ gridColumn: "1 / span 7", gridRow: 4 }}>
+    <GridCardBoundary name="Notifications" style={{ gridColumn: "1 / span 7", gridRow: 4 }}>
       <section
         className="glass-panel grid-card flex flex-col"
         style={{ gridColumn: "1 / span 7", gridRow: 4 }}
-        aria-label="Calendars and meetings"
+        aria-label="Phone notifications"
       >
         <div className="mb-2 text-[12px] font-bold uppercase tracking-[0.14em] text-[var(--grid-ink-muted)]">
-          Calendars · Upcoming
+          Phone · Notifications
         </div>
-        <div className="min-h-0 flex-1">
-          <UnconfiguredState
-            title="No calendar wired"
-            line={
-              feedDown
-                ? "Home Assistant did not answer — calendar state is unknown."
-                : calendarsConfigured
-                  ? "A calendar entity exists, but the grid does not read its events yet."
-                  : "Home Assistant has no calendar entities — add one to fill this card."
-            }
-          />
-        </div>
+        {notifications.length > 0 ? (
+          // Items that do not fit wrap into a second column outside the
+          // card, so the clipped edge never cuts through one.
+          <ul className="flex min-h-0 flex-1 flex-col flex-wrap content-start gap-y-2.5 overflow-hidden">
+            {notifications.map((notification, index) => (
+              <NotificationItem
+                key={`${notification.receivedAt}-${index}`}
+                notification={notification}
+                now={now}
+              />
+            ))}
+          </ul>
+        ) : (
+          <div className="min-h-0 flex-1">
+            <UnconfiguredState
+              title="No notifications yet"
+              line={
+                feedDown
+                  ? "Home Assistant did not answer — the feed resumes when it does."
+                  : "New phone notifications appear here as they arrive."
+              }
+            />
+          </div>
+        )}
       </section>
     </GridCardBoundary>
     <GridCardBoundary name="Community events" style={{ gridColumn: "8 / span 5", gridRow: 4 }}>

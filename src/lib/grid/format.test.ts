@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  arrivalAge,
   formatClock,
   formatDayOfMonth,
   formatDayShort,
@@ -20,6 +21,21 @@ describe("formatClock", () => {
       time: "11:35 PM",
       date: "MON, DEC 21",
     });
+  });
+});
+
+describe("arrivalAge", () => {
+  const before = (ms: number) => new Date(NIGHT.getTime() - ms).toISOString();
+
+  it("reads as just now under a minute, or ahead of a lagging clock", () => {
+    expect(arrivalAge(before(59_000), NIGHT)).toBe("just now");
+    expect(arrivalAge(before(-10_000), NIGHT)).toBe("just now");
+  });
+
+  it("counts up from there, and rejects an unparseable time", () => {
+    expect(arrivalAge(before(2 * 60_000), NIGHT)).toBe("2m ago");
+    expect(arrivalAge(before(3 * 60 * 60_000), NIGHT)).toBe("3h ago");
+    expect(arrivalAge("not-a-date", NIGHT)).toBeNull();
   });
 });
 

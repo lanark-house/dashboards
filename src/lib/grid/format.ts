@@ -79,6 +79,18 @@ export function relativeAge(
   return `${Math.floor(hours / 24)}d`;
 }
 
+/**
+ * When something arrived, for a feed line: "just now", "2m ago".
+ * The page's clock ticks every few seconds, so an arrival can sit
+ * slightly ahead of it; that also reads as "just now".
+ */
+export function arrivalAge(iso: string, now: Date): string | null {
+  const elapsed = now.getTime() - new Date(iso).getTime();
+  if (Number.isNaN(elapsed)) return null;
+  if (elapsed < 60_000) return "just now";
+  return `${relativeAge(iso, now)} ago`;
+}
+
 export type PillTone = "frog" | "sky" | "lavender" | "caution" | "alert" | "muted";
 
 export interface MotionPill {
