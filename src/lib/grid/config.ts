@@ -82,16 +82,30 @@ export const FORECAST_RETRY_MS = 15_000;
 /** How often the grid re-reads its data. State changes arrive sooner
  * over the live stream; this covers whatever the stream misses. */
 export const GRID_POLL_MS = 30_000;
-/** Live Frigate stills refresh once a minute when nothing is happening. */
-export const FRIGATE_STILL_MS = 60_000;
-/** How soon any camera tile retries after a still fails to load. */
+/** A Frigate tile's live view refreshes at 1 Hz, so brief events are
+ * visible as they happen. Only these tiles do: the traffic stills come
+ * from public sources. */
+export const FRIGATE_LIVE_MS = 1_000;
+/** An event's snapshot is re-read once a minute while it is on show. */
+export const FRIGATE_SNAPSHOT_MS = 60_000;
+/** A tile holding an event loops this much of the clip's opening. */
+export const CLIP_LOOP_SECONDS = 5;
+/** How soon a clip that failed is tried again: Frigate may still be
+ * writing the recording when the event is first seen. */
+export const CLIP_RETRY_MS = 10_000;
+/** How soon a slow-cadence still retries after it fails to load. */
 export const STILL_RETRY_MS = 10_000;
+/** How long a still may load before a faster cadence gives up on it. */
+export const STILL_TIMEOUT_MS = 10_000;
+/** A held frame this old when a refresh fails is labelled with its
+ * time; a younger one is still as good as live. */
+export const STILL_HELD_MS = 10_000;
 /** The comics embed is remounted hourly: a frame cannot report every
  * failed load, so this bounds how long a dead page stays up. */
 export const COMICS_RELOAD_MS = 60 * 60_000;
 /** How often a tile re-checks Frigate for a newer person event. */
 export const FRIGATE_EVENT_POLL_MS = 30_000;
-/** A person-event snapshot holds the tile for at most three minutes
+/** A person event holds the tile for at most three minutes
  * after the event starts; past that the tile is a live still again. */
 export const FRIGATE_EVENT_MAX_AGE_MS = 180_000;
 /** Calgary stills update about once a minute at the source and
