@@ -79,6 +79,48 @@
     transparent 55%,
     var(--rim-daylight-sun) 100%
   );
+  /* The sheet: the rim gradient and the ambient wash a rim card and
+     its chips share. A chip lets the wash through and draws the rim at
+     the card's size, offset by its own position, so it shows the piece
+     of the sheet it is cut from (see .glass-chip). */
+  --glass-surface-deep: rgba(22, 33, 46, 0.42);
+  --ink-sheet-muted: #D6E1E9;
+  --rim-frost: rgba(214, 226, 238, 0.42);
+  --rim-sheet: linear-gradient(
+    135deg,
+    var(--rim-critical-alert) 0%,
+    color-mix(in srgb, var(--rim-critical-alert) 62%, var(--rim-frost)) 24%,
+    var(--rim-frost) 50%,
+    color-mix(in srgb, var(--rim-daylight-sun) 62%, var(--rim-frost)) 76%,
+    var(--rim-daylight-sun) 100%
+  );
+  --glass-sheen-sheet:
+    radial-gradient(
+      ellipse 62% 105% at 0% 0%,
+      color-mix(in srgb, var(--rim-critical-alert) 25%, transparent) 0%,
+      color-mix(in srgb, var(--rim-critical-alert) 11%, transparent) 48%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 62% 105% at 100% 100%,
+      color-mix(in srgb, var(--rim-daylight-sun) 23%, transparent) 0%,
+      color-mix(in srgb, var(--rim-daylight-sun) 11%, transparent) 48%,
+      transparent 100%
+    );
+  --glass-chip-veil: rgba(255, 255, 255, 0.05);
+  /* Light spilling off the rim, rose from the top-left and gold from
+     the bottom-right, outside the card and along its inner edge. */
+  --glow-rim-outer:
+    -5px -5px 20px -3px color-mix(in srgb, var(--rim-critical-alert) 42%, transparent),
+    5px 5px 20px -3px color-mix(in srgb, var(--rim-daylight-sun) 38%, transparent);
+  --glow-rim-inner:
+    inset 10px 10px 28px -14px color-mix(in srgb, var(--rim-critical-alert) 55%, transparent),
+    inset -10px -10px 28px -14px color-mix(in srgb, var(--rim-daylight-sun) 50%, transparent);
+  --shadow-chip:
+    0 6px 14px -6px rgba(10, 16, 24, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  --comic-mat-ground: rgba(15, 21, 29, 0.45);
+  --plate-feather: radial-gradient(closest-side, #000 74%, transparent 100%);
   --ink-glass: #18262E;
   --ink-glass-muted: #55605A;
   /* Fallback fill for glass surfaces when backdrop-filter is
@@ -300,46 +342,45 @@ body {
   }
 
   /* A glass card with the diagonal pastel rim (Diagonal Pastel Rim
-     Amendment): the snow fill and 18px blur, the density radius and
-     padding, and the rim gradient masked to a 1.5px border so the
-     rose and gold meet along the diagonal without flattening the
-     glass. The ::before background is declared twice — plain rgba
-     first, then the color-mix form — so engines without color-mix
-     fall back cleanly. */
+     Amendment): deep frosted glass washed by the sheet's rose and gold
+     light, an ambient glow off the rim, and the rim gradient itself
+     masked to a 1.5px border. */
   .froggy-glass-card {
     position: relative;
-    background: var(--glass-surface-snow);
-    -webkit-backdrop-filter: blur(18px) saturate(120%);
-    backdrop-filter: blur(18px) saturate(120%);
+    background: var(--glass-sheen-sheet), var(--glass-surface-deep);
+    -webkit-backdrop-filter: blur(var(--glass-blur-snow)) saturate(140%);
+    backdrop-filter: blur(var(--glass-blur-snow)) saturate(140%);
     border-radius: var(--card-radius);
     padding: var(--card-pad);
-    box-shadow:
-      0 12px 32px -16px rgba(16, 26, 36, 0.45),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    box-shadow: var(--glow-rim-outer), var(--glow-rim-inner);
+    /* The lit corners are brighter than the flat rows, so muted text
+       steps up to hold its contrast. */
+    --grid-ink-muted: var(--ink-sheet-muted);
     color: var(--ink-glass);
   }
 
-  .froggy-glass-card::before {
+  /* A tile cut from its card's sheet. GlassCard measures the card and
+     each chip and sets --sheet-w/h (the card's size) and --sheet-x/y
+     (the chip's offset within it); the rim is then drawn at the card's
+     size and shifted into place, and the card's own wash shows through
+     the clear veil. Until the measurement lands the chip simply spans
+     the rim gradient itself. */
+  .glass-chip {
+    position: relative;
+    border-radius: var(--inner-radius);
+    background-color: var(--glass-chip-veil);
+    box-shadow: var(--shadow-chip);
+  }
+
+  .froggy-glass-card::before,
+  .glass-chip::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: 1;
     border-radius: inherit;
     padding: 1.5px;
-    background: linear-gradient(
-      135deg,
-      rgba(247, 198, 208, 0.88) 0%,
-      rgba(255, 255, 255, 0.18) 38%,
-      rgba(255, 255, 255, 0.10) 62%,
-      rgba(253, 230, 168, 0.88) 100%
-    );
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--rim-critical-alert) 88%, transparent) 0%,
-      rgba(255, 255, 255, 0.18) 38%,
-      rgba(255, 255, 255, 0.10) 62%,
-      color-mix(in srgb, var(--rim-daylight-sun) 88%, transparent) 100%
-    );
+    background: var(--rim-sheet);
     -webkit-mask:
       linear-gradient(#fff 0 0) content-box,
       linear-gradient(#fff 0 0);
@@ -349,6 +390,40 @@ body {
       linear-gradient(#fff 0 0);
     mask-composite: exclude;
     pointer-events: none;
+  }
+
+  .glass-chip::before {
+    padding: 1px;
+    background-size: var(--sheet-w, 100%) var(--sheet-h, 100%);
+    background-position: var(--sheet-x, 0) var(--sheet-y, 0);
+    background-repeat: no-repeat;
+    opacity: 0.8;
+  }
+
+  /* A Froggy condition plate on glass: the paper edge feathers away so
+     the drawing sits on the glass instead of in a white box. */
+  .condition-plate {
+    object-fit: cover;
+    -webkit-mask-image: var(--plate-feather);
+    mask-image: var(--plate-feather);
+  }
+
+  /* The day-of-month marker in a forecast chip's corner. */
+  .calendar-marker {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden;
+    width: 21px;
+    height: 23px;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px var(--rim-frost);
+  }
+  .calendar-marker::before {
+    content: "";
+    width: 100%;
+    height: 5px;
+    background: var(--rim-frost);
   }
 
   /* Glass without backdrop-filter: a near-opaque slate fill keeps
@@ -534,8 +609,7 @@ body {
 .comic-mat {
   flex: 1;
   min-height: 0;
-  border-radius: var(--inner-radius);
-  background: rgba(15, 21, 29, 0.45);
+  background-color: var(--comic-mat-ground);
   padding: 6px;
   display: flex;
   align-items: center;

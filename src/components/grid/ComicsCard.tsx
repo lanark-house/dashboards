@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
 import { IframeWidget } from "../organisms/IframeWidget";
+import { GlassCard, GlassChip } from "./GlassCard";
 
 /** The framed page renders at this fixed viewport and is scaled
  * into the mat, so it never scrolls internally or clips. */
@@ -46,8 +47,8 @@ export const ComicsCard: React.FC = () => {
   }, []);
 
   return (
-    <section
-      className="froggy-glass-card flex flex-col"
+    <GlassCard
+      className="flex flex-col"
       style={{ gridColumn: "1 / -1", gridRow: 5 }}
       aria-label="Comics"
     >
@@ -57,7 +58,7 @@ export const ComicsCard: React.FC = () => {
           m.xkcd.com
         </span>
       </header>
-      <div className="comic-mat" ref={matRef}>
+      <GlassChip className="comic-mat" ref={matRef}>
         {mounted ? (
           <div
             style={{
@@ -70,7 +71,7 @@ export const ComicsCard: React.FC = () => {
             <IframeWidget src="https://m.xkcd.com/" title="xkcd" />
           </div>
         ) : null}
-      </div>
-    </section>
+      </GlassChip>
+    </GlassCard>
   );
 };

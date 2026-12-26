@@ -3,6 +3,7 @@
 import React from "react";
 
 import type { GridData } from "../../lib/home-assistant";
+import { GlassCard, GlassChip } from "./GlassCard";
 import { UnconfiguredState } from "./UnconfiguredState";
 
 function temp(value: number | null): string {
@@ -14,8 +15,8 @@ const Row: React.FC<{ label: string; children: React.ReactNode }> = ({
   label,
   children,
 }) => (
-  <div className="flex items-baseline justify-between gap-3 py-[3px]">
-    <span className="text-[13px] font-semibold uppercase tracking-[0.1em] text-[var(--grid-ink-muted)]">
+  <div className="flex items-baseline justify-between gap-3 whitespace-nowrap">
+    <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--grid-ink-muted)]">
       {label}
     </span>
     <span className="text-right text-[15px] font-medium tabular-nums">
@@ -27,15 +28,15 @@ const Row: React.FC<{ label: string; children: React.ReactNode }> = ({
 /**
  * Row 2, right: home telemetry, the weather card's mirror — the
  * headline indoor temperature sits on the right, the detail rows
- * read against it. Doors and locks report their real wiring
+ * read against it on a chip of the card's own glass. Doors and locks report their real wiring
  * state: no lock or contact entities exist in Home Assistant
  * today, so the row says so.
  */
 export const TelemetryCard: React.FC<{ data: GridData | null }> = ({
   data,
 }) => (
-  <section
-    className="froggy-glass-card flex flex-col"
+  <GlassCard
+    className="flex flex-col"
     style={{ gridColumn: "7 / span 6", gridRow: 2 }}
     aria-label="Home telemetry"
   >
@@ -46,8 +47,8 @@ export const TelemetryCard: React.FC<{ data: GridData | null }> = ({
       />
     ) : (
       <>
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex-1 pt-1">
+        <div className="flex min-h-0 flex-1 items-stretch justify-between gap-3">
+          <GlassChip className="flex flex-1 flex-col justify-evenly px-3 py-1.5">
             {data.climate && (
               <Row label={data.climate.name.replace(/ Thermostat$/, "")}>
                 {temp(data.climate.current)}° · set {temp(data.climate.target)}
@@ -71,7 +72,7 @@ export const TelemetryCard: React.FC<{ data: GridData | null }> = ({
                 </span>
               )}
             </Row>
-          </div>
+          </GlassChip>
           <div className="text-right">
             <div className="text-[12px] font-bold uppercase tracking-[0.14em] text-[var(--grid-ink-muted)]">
               Home Telemetry
@@ -86,5 +87,5 @@ export const TelemetryCard: React.FC<{ data: GridData | null }> = ({
         </div>
       </>
     )}
-  </section>
+  </GlassCard>
 );

@@ -3,28 +3,10 @@
 import React from "react";
 
 import type { GridData } from "../../lib/home-assistant";
+import { conditionPlate } from "../../lib/grid/condition-plates";
 import { formatDayOfMonth } from "../../lib/grid/format";
+import { GlassCard, GlassChip } from "./GlassCard";
 import { UnconfiguredState } from "./UnconfiguredState";
-
-/** The Froggy micro-badge per condition: a real plate from the
- * Froggy set, rendered at badge size — never a full art plate. */
-const CONDITION_BADGES: Record<string, string> = {
-  snowy: "/froggy/webp/hero-snow-flat.webp",
-  "snowy-rainy": "/froggy/webp/hero-snow-flat.webp",
-  rainy: "/froggy/webp/hero-rain-watercolor.webp",
-  pouring: "/froggy/webp/hero-rain-watercolor.webp",
-  fog: "/froggy/webp/hero-fog.webp",
-  windy: "/froggy/webp/hero-wind.webp",
-  "windy-variant": "/froggy/webp/hero-wind.webp",
-  "clear-night": "/froggy/webp/hero-night-watercolor.webp",
-  lightning: "/froggy/webp/hero-thunderstorm-watercolor.webp",
-  "lightning-rainy": "/froggy/webp/hero-thunderstorm-watercolor.webp",
-  hail: "/froggy/webp/hero-thunderstorm-watercolor.webp",
-  sunny: "/froggy/webp/icon-sunny-chronos.webp",
-  partlycloudy: "/froggy/webp/icon-partly-cloudy.webp",
-};
-
-const FALLBACK_BADGE = "/froggy/webp/icon-sleepy-frog.webp";
 
 function round(value: number | null): string {
   return value === null ? "—" : `${Math.round(value)}`;
@@ -34,13 +16,14 @@ function round(value: number | null): string {
  * Row 2, left: the weather mirror. Current conditions from the
  * Airdrie forecast entity, the day's sunset in the clock's PM
  * casing, and the four-step daily forecast strip along the base.
- * Each forecast tile carries its day of the month as a small
- * calendar marker in its top-right corner.
+ * Each forecast tile is a chip of the card's own glass, carrying
+ * its day of the month as a small calendar marker in its top-right
+ * corner and its condition's Froggy plate at its base.
  */
 export const WeatherCard: React.FC<{ data: GridData | null }> = ({ data }) => {
   return (
-  <section
-    className="froggy-glass-card flex flex-col"
+  <GlassCard
+    className="flex flex-col"
     style={{ gridColumn: "1 / span 6", gridRow: 2 }}
     aria-label="Weather"
   >
@@ -67,11 +50,11 @@ export const WeatherCard: React.FC<{ data: GridData | null }> = ({ data }) => {
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={CONDITION_BADGES[data.weather.condition] ?? FALLBACK_BADGE}
+            src={conditionPlate(data.weather.condition)}
             alt=""
-            width={60}
-            height={60}
-            className="h-[60px] w-[60px] rounded-[var(--inner-radius)] object-cover"
+            width={84}
+            height={84}
+            className="condition-plate h-[84px] w-[84px] flex-none"
           />
         </div>
         <div className="mt-2 text-[15px] text-[var(--grid-ink-muted)]">
@@ -85,34 +68,48 @@ export const WeatherCard: React.FC<{ data: GridData | null }> = ({ data }) => {
         {data.weather.forecast.length > 0 && (
           <div className="mt-auto grid grid-cols-4 gap-2 pt-3">
             {data.weather.forecast.map((step) => (
-              <div
+              <GlassChip
                 key={step.datetime}
-                className="relative rounded-[var(--inner-radius)] bg-white/10 px-2.5 py-2"
+                className="flex h-[136px] flex-col px-2.5 py-2"
               >
-                <span
-                  className="absolute right-2 top-2 flex h-[22px] w-[19px] flex-col items-center overflow-hidden rounded-[4px] border border-white/25 bg-white/5"
-                  aria-hidden="true"
-                >
-                  <span className="h-[5px] w-full bg-white/20" />
-                  <span className="flex flex-1 items-center text-[10px] font-bold leading-none tabular-nums">
-                    {formatDayOfMonth(step.datetime)}
+                <div className="flex items-start justify-between">
+                  <span className="text-[13px] font-bold uppercase tracking-[0.1em]">
+                    {step.dayLabel}
                   </span>
-                </span>
-                <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--grid-ink-muted)]">
-                  {step.dayLabel}
+                  <span
+                    className="calendar-marker text-[11px] font-bold tabular-nums"
+                    aria-hidden="true"
+                  >
+                    <span className="flex flex-1 items-center leading-none">
+                      {formatDayOfMonth(step.datetime)}
+                    </span>
+                  </span>
                 </div>
-                <div className="truncate pr-6 text-[13px] font-medium">
+                <div className="mt-0.5 text-[13px] font-medium leading-tight">
                   {step.conditionLabel}
                 </div>
-                <div className="text-[13px] tabular-nums text-[var(--grid-ink-muted)]">
-                  {round(step.high)}° / {round(step.low)}°
+                <div className="mt-auto flex items-end justify-between">
+                  <div className="text-[15px] leading-tight tabular-nums">
+                    <div className="font-semibold">{round(step.high)}°</div>
+                    <div className="text-[var(--grid-ink-muted)]">
+                      {round(step.low)}°
+                    </div>
+                  </div>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={conditionPlate(step.condition)}
+                    alt=""
+                    width={60}
+                    height={60}
+                    className="condition-plate -mb-1 -mr-1.5 h-[60px] w-[60px]"
+                  />
                 </div>
-              </div>
+              </GlassChip>
             ))}
           </div>
         )}
       </>
     )}
-  </section>
+  </GlassCard>
   );
 };
