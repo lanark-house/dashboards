@@ -19,7 +19,7 @@ import { WeatherCard } from "./WeatherCard";
 /**
  * The information grid: the dashboard's rendered page. A fixed
  * 1080x1920 six-row grid of live data — header pulse, the weather
- * and telemetry mirrors, live cameras, schedule, comics, and the
+ * and telemetry mirrors, live cameras, notifications and events, comics, and the
  * DevOps strip. Data comes from /api/grid (Home Assistant, read
  * server-side), polled and pushed over its live stream. A failed read keeps the last good data on show,
  * marked stale in the header; the cards rest on their honest
@@ -66,7 +66,8 @@ export const InformationGrid: React.FC = () => {
       </GridCardBoundary>
       <CameraRow cameras={data?.cameras ?? []} now={now ?? new Date()} />
       <ScheduleRow
-        calendarsConfigured={data?.calendarsConfigured ?? false}
+        notifications={data?.notifications ?? []}
+        now={now ?? new Date()}
         feedDown={!data}
       />
       <GridCardBoundary name="Comics" style={{ gridColumn: "1 / -1", gridRow: 5 }}>

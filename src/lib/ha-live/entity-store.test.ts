@@ -16,6 +16,7 @@ describe("EntityStore", () => {
         state: "off",
         attributes: { name: "A", level: 1 },
         last_changed: new Date(1_766_000_000_000).toISOString(),
+        last_updated: new Date(1_766_000_000_000).toISOString(),
       },
     ]);
   });
@@ -32,6 +33,23 @@ describe("EntityStore", () => {
       last_changed: new Date(1_766_000_000_000).toISOString(),
     });
     expect(store.list()[0].attributes).not.toHaveProperty("level");
+  });
+
+  it("moves only last_updated when only attributes change", () => {
+    const store = new EntityStore();
+    store.apply(added);
+    store.apply({
+      c: { "light.a": { "+": { a: { level: 2 }, lu: 1_766_000_060 } } },
+    });
+    expect(store.list()[0]).toMatchObject({
+      last_changed: new Date(1_766_000_000_000).toISOString(),
+      last_updated: new Date(1_766_000_060_000).toISOString(),
+    });
+    store.apply({ c: { "light.a": { "+": { s: "on", lc: 1_766_000_120 } } } });
+    expect(store.list()[0]).toMatchObject({
+      last_changed: new Date(1_766_000_120_000).toISOString(),
+      last_updated: new Date(1_766_000_120_000).toISOString(),
+    });
   });
 
   it("removes entities and ignores changes to unknown ones", () => {
