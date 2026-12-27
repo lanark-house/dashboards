@@ -52,8 +52,7 @@ export const InformationGrid: React.FC = () => {
       <GridCardBoundary name="Header" style={{ gridColumn: "1 / -1", gridRow: 1 }}>
         <HeaderStrip
           motion={data?.motion ?? []}
-          presence={data?.presence ?? "unknown"}
-          presenceName={data?.presenceName ?? "Resident"}
+          phone={data?.phone ?? null}
           now={now}
           staleSince={stale ? (data?.fetchedAt ?? null) : null}
         />

@@ -4,11 +4,13 @@ import React from "react";
 
 import type { MotionReading } from "../../lib/home-assistant";
 import { formatClock, formatTimePM, motionPill } from "../../lib/grid/format";
+import type { PhoneReading } from "../../lib/grid/phone";
+import { DashboardIcon } from "../atoms/DashboardIcon";
 
 interface HeaderStripProps {
   motion: MotionReading[];
-  presence: string;
-  presenceName: string;
+  /** Null when the phone does not report; the strip then omits it. */
+  phone: PhoneReading | null;
   /** Null until the client supplies the time (see InformationGrid). */
   now: Date | null;
   /** When the data on show was read, while newer reads are failing. */
@@ -16,25 +18,19 @@ interface HeaderStripProps {
 }
 
 /**
- * Row 1: the clock on the left, the motion & presence pulse on
- * the right. Pills come only from real sensor state — a sensor
- * Home Assistant does not report is simply absent from the strip.
+ * Row 1: the clock on the left, the phone battery and motion
+ * pulse on the right. Pills come only from real sensor state — a
+ * sensor Home Assistant does not report is simply absent from the
+ * strip.
  */
 export const HeaderStrip: React.FC<HeaderStripProps> = ({
   motion,
-  presence,
-  presenceName,
+  phone,
   now,
   staleSince,
 }) => {
   const clock = now ? formatClock(now) : null;
   const pillNow = now ?? new Date();
-  const presencePill =
-    presence === "home"
-      ? { text: `${presenceName} Home`, tone: "frog" }
-      : presence === "not_home"
-        ? { text: `${presenceName} Away`, tone: "sky" }
-        : { text: `${presenceName} ···`, tone: "lavender" };
 
   return (
     <header
@@ -66,9 +62,27 @@ export const HeaderStrip: React.FC<HeaderStripProps> = ({
             Feed paused · as of {formatTimePM(staleSince)}
           </span>
         )}
-        <span className={`grid-pill grid-pill--${presencePill.tone}`}>
-          {presencePill.text}
-        </span>
+        {phone && (
+          <span
+            className={`grid-pill grid-pill--${phone.charging ? "frog" : "sky"} tabular-nums`}
+          >
+            <DashboardIcon
+              name="phone"
+              size="xs"
+              decorative={false}
+              label="Phone battery"
+            />
+            {phone.level}%
+            {phone.charging && (
+              <DashboardIcon
+                name="bolt"
+                size="xs"
+                decorative={false}
+                label="Charging"
+              />
+            )}
+          </span>
+        )}
         {motion.map((sensor) => {
           const pill = motionPill(sensor, pillNow);
           return (

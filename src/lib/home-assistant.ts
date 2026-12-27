@@ -21,10 +21,13 @@ import {
   FORECAST_TTL_MS,
   FRIGATE_TILES,
   MOTION_SENSORS,
+  PHONE_BATTERY_LEVEL_ENTITY,
+  PHONE_BATTERY_STATE_ENTITY,
 } from "./grid/config";
 import { readSun, type SunReading } from "./grid/day-mode";
 import { createForecastCache } from "./grid/forecast-cache";
 import { formatDayShort, formatTimePM } from "./grid/format";
+import { phoneReading, type PhoneReading } from "./grid/phone";
 import { getLiveStates, onLiveChange, type HaState } from "./ha-live";
 import { processSingleton } from "./process-singleton";
 import { parseAqhi, type AqhiData } from "./air-quality";
@@ -241,8 +244,8 @@ export async function getAqhiData(): Promise<AqhiData | null> {
 // A sibling read shaped for the fixed grid: everything the six
 // rows render, from the same /api/states pull plus the weather
 // forecast service, and the NOAA SWPC aurora read that rides on
-// the weather card. Slots Home Assistant does not wire (locks,
-// calendars today) report as unconfigured rather than invented.
+// the weather card. Slots Home Assistant does not wire
+// (calendars today) report as unconfigured rather than invented.
 
 export interface ForecastStep {
   datetime: string;
@@ -277,10 +280,9 @@ export interface GridData {
   garageTemperature: number | null;
   lights: HomeData["lights"];
   covers: HomeData["covers"];
-  locks: { configured: boolean; locked: number; total: number };
   calendarsConfigured: boolean;
-  presence: string;
-  presenceName: string;
+  /** Null while the phone's battery sensors do not report. */
+  phone: PhoneReading | null;
   sunset: string | null;
   /** Aurora notice for the weather card (NOAA SWPC), present only
    * when the sky is worth watching from Airdrie; null otherwise. */
@@ -333,7 +335,6 @@ async function fetchForecast(entityId: string): Promise<ForecastStep[] | null> {
 }
 
 const WEATHER_ENTITY = "weather.airdrie_forecast";
-const PERSON_ENTITY = "person.colton";
 const SUN_ENTITY = "sun.sun";
 const HOME_TEMPERATURE_ENTITY = "sensor.home_temperature";
 const HOME_HUMIDITY_ENTITY = "sensor.home_humidity";
@@ -342,7 +343,8 @@ const GARAGE_TEMPERATURE_ENTITY = "sensor.garage_garage_habi_air_temperature";
 /** The entities and whole domains getGridData reads. */
 const GRID_ENTITIES = new Set([
   WEATHER_ENTITY,
-  PERSON_ENTITY,
+  PHONE_BATTERY_LEVEL_ENTITY,
+  PHONE_BATTERY_STATE_ENTITY,
   SUN_ENTITY,
   HOME_TEMPERATURE_ENTITY,
   HOME_HUMIDITY_ENTITY,
@@ -354,7 +356,7 @@ const GRID_ENTITIES = new Set([
     tile.motionEntity,
   ]),
 ]);
-const GRID_DOMAINS = new Set(["climate", "light", "cover", "lock", "calendar"]);
+const GRID_DOMAINS = new Set(["climate", "light", "cover", "calendar"]);
 
 /** Whether a change to this entity can change the grid. */
 export function isGridEntity(entityId: string): boolean {
@@ -409,8 +411,6 @@ export async function getGridData(): Promise<GridData | null> {
   const climateEntity = inDomain("climate")[0];
   const lights = inDomain("light");
   const covers = inDomain("cover");
-  const locks = inDomain("lock");
-  const person = byId.get(PERSON_ENTITY);
   const sun = byId.get(SUN_ENTITY);
   const nextSetting = sun?.attributes.next_setting;
 
@@ -479,15 +479,11 @@ export async function getGridData(): Promise<GridData | null> {
       open: covers.filter((entity) => entity.state === "open").length,
       total: covers.length,
     },
-    locks: {
-      configured: locks.length > 0,
-      locked: locks.filter((entity) => entity.state === "locked").length,
-      total: locks.length,
-    },
     calendarsConfigured: inDomain("calendar").length > 0,
-    presence: person?.state ?? "unknown",
-    presenceName:
-      (person?.attributes.friendly_name as string) ?? "Resident",
+    phone: phoneReading(
+      byId.get(PHONE_BATTERY_LEVEL_ENTITY),
+      byId.get(PHONE_BATTERY_STATE_ENTITY),
+    ),
     sunset:
       typeof nextSetting === "string" ? formatTimePM(nextSetting) : null,
     aurora: await auroraPromise,

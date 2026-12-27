@@ -32,9 +32,7 @@ const Row: React.FC<{ label: string; children: React.ReactNode }> = ({
  * headline indoor temperature sits on the right, the detail rows
  * read against it on a chip of the card's own glass. The readout
  * keeps the width its figure needs and the chip takes the rest, so
- * both stay inside the card's padding. Doors and locks report their
- * real wiring state: no lock or contact entities exist in Home
- * Assistant today, so the row says so.
+ * both stay inside the card's padding.
  */
 export const TelemetryCard: React.FC<{ data: GridData | null }> = ({
   data,
@@ -67,15 +65,7 @@ export const TelemetryCard: React.FC<{ data: GridData | null }> = ({
             <Row label="Blinds">
               {data.covers.open} of {data.covers.total} open
             </Row>
-            <Row label="Locks">
-              {data.locks.configured ? (
-                `${data.locks.locked} of ${data.locks.total} locked`
-              ) : (
-                <span className="text-[var(--grid-ink-lavender)]">
-                  Not configured
-                </span>
-              )}
-            </Row>
+
           </GlassChip>
           <div className="text-right">
             <div className="whitespace-nowrap text-[12px] font-bold uppercase tracking-[0.14em] text-[var(--grid-ink-muted)]">
