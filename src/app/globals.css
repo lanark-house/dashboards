@@ -79,10 +79,11 @@
     transparent 55%,
     var(--rim-daylight-sun) 100%
   );
-  /* The sheet: the rim gradient and the ambient wash a rim card and
-     its chips share. A chip lets the wash through and draws the rim at
-     the card's size, offset by its own position, so it shows the piece
-     of the sheet it is cut from (see .glass-chip). */
+  /* The rim sheet is one gradient spanning the whole grid frame: every
+     rim card and chip draws it at the frame's size, offset by its own
+     position, so its border shows the piece of the sheet it sits over
+     (see .froggy-glass-card::before). The glow and the ambient wash
+     are cut from the same sheet. */
   --glass-surface-deep: rgba(22, 33, 46, 0.42);
   --ink-sheet-muted: #D6E1E9;
   --rim-frost: rgba(214, 226, 238, 0.42);
@@ -94,28 +95,17 @@
     color-mix(in srgb, var(--rim-daylight-sun) 62%, var(--rim-frost)) 76%,
     var(--rim-daylight-sun) 100%
   );
-  --glass-sheen-sheet:
-    radial-gradient(
-      ellipse 62% 105% at 0% 0%,
-      color-mix(in srgb, var(--rim-critical-alert) 25%, transparent) 0%,
-      color-mix(in srgb, var(--rim-critical-alert) 11%, transparent) 48%,
-      transparent 100%
-    ),
-    radial-gradient(
-      ellipse 62% 105% at 100% 100%,
-      color-mix(in srgb, var(--rim-daylight-sun) 23%, transparent) 0%,
-      color-mix(in srgb, var(--rim-daylight-sun) 11%, transparent) 48%,
-      transparent 100%
-    );
   --glass-chip-veil: rgba(255, 255, 255, 0.05);
-  /* Light spilling off the rim, rose from the top-left and gold from
-     the bottom-right, outside the card and along its inner edge. */
-  --glow-rim-outer:
-    -5px -5px 20px -3px color-mix(in srgb, var(--rim-critical-alert) 42%, transparent),
-    5px 5px 20px -3px color-mix(in srgb, var(--rim-daylight-sun) 38%, transparent);
-  --glow-rim-inner:
-    inset 10px 10px 28px -14px color-mix(in srgb, var(--rim-critical-alert) 55%, transparent),
-    inset -10px -10px 28px -14px color-mix(in srgb, var(--rim-daylight-sun) 50%, transparent);
+  /* The rim's light, cut from the rim sheet by .froggy-glass-card::after.
+     These are strengths only: how much of the sheet shows in the
+     ambient wash across the glass, in the halo outside the card, and
+     along the card's inner edge. The colour is always the sheet's. */
+  --glow-rim-wash: 34%;
+  --glow-rim-outer: 90%;
+  --glow-rim-inner: 55%;
+  --glow-rim-blur: 18px;
+  --glow-rim-reach: 44px;
+  --glow-rim-depth: 48px;
   --shadow-chip:
     0 6px 14px -6px rgba(10, 16, 24, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.10);
@@ -350,29 +340,25 @@ body {
   }
 
   /* A glass card with the diagonal pastel rim (Diagonal Pastel Rim
-     Amendment): deep frosted glass washed by the sheet's rose and gold
-     light, an ambient glow off the rim, and the rim gradient itself
-     masked to a 1.5px border. */
+     Amendment): deep frosted glass, with its border, glow and ambient
+     wash all cut from the card's slice of the frame-wide rim sheet. */
   .froggy-glass-card {
     position: relative;
-    background: var(--glass-sheen-sheet), var(--glass-surface-deep);
+    isolation: isolate;
+    background: var(--glass-surface-deep);
     -webkit-backdrop-filter: blur(var(--glass-blur-snow)) saturate(140%);
     backdrop-filter: blur(var(--glass-blur-snow)) saturate(140%);
     border-radius: var(--card-radius);
     padding: var(--card-pad);
-    box-shadow: var(--glow-rim-outer), var(--glow-rim-inner);
-    /* The lit corners are brighter than the flat rows, so muted text
-       steps up to hold its contrast. */
+    /* The wash and glow brighten the glass, so muted text steps up to
+       hold its contrast. */
     --grid-ink-muted: var(--ink-sheet-muted);
     color: var(--ink-glass);
   }
 
-  /* A tile cut from its card's sheet. GlassCard measures the card and
-     each chip and sets --sheet-w/h (the card's size) and --sheet-x/y
-     (the chip's offset within it); the rim is then drawn at the card's
-     size and shifted into place, and the card's own wash shows through
-     the clear veil. Until the measurement lands the chip simply spans
-     the rim gradient itself. */
+  /* A tile inside a rim card: the card's own wash shows through the
+     clear veil, and its 1px border is cut from the same rim sheet as
+     the card's. */
   .glass-chip {
     position: relative;
     border-radius: var(--inner-radius);
@@ -380,6 +366,11 @@ body {
     box-shadow: var(--shadow-chip);
   }
 
+  /* The rim. GlassFrame measures every card and chip against the grid
+     frame and sets --sheet-w/h (the frame's size) and --sheet-x/y (the
+     frame's origin relative to the element); the sheet is drawn at the
+     frame's size and shifted into place. An element with no
+     measurement spans the whole gradient across its own box. */
   .froggy-glass-card::before,
   .glass-chip::before {
     content: "";
@@ -389,6 +380,9 @@ body {
     border-radius: inherit;
     padding: 1.5px;
     background: var(--rim-sheet);
+    background-size: var(--sheet-w, 100%) var(--sheet-h, 100%);
+    background-position: var(--sheet-x, 0) var(--sheet-y, 0);
+    background-repeat: no-repeat;
     -webkit-mask:
       linear-gradient(#fff 0 0) content-box,
       linear-gradient(#fff 0 0);
@@ -402,10 +396,45 @@ body {
 
   .glass-chip::before {
     padding: 1px;
+    opacity: 0.8;
+  }
+
+  /* The rim's light: the same slice of the sheet as the border, under
+     the card's content. The sheet fills the card's box (the content
+     box here) and is blurred so it spills --glow-rim-reach past the
+     edge. The mask then sets its strength: the halo in the padding
+     ring, and inside the card the even wash plus a fade in from each
+     edge. The mask carries alpha only, never colour. */
+  .froggy-glass-card::after {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--glow-rim-reach));
+    z-index: -1;
+    padding: var(--glow-rim-reach);
+    border-radius: calc(var(--card-radius) + var(--glow-rim-reach));
+    background-image: var(--rim-sheet);
+    background-origin: content-box;
+    background-clip: content-box;
     background-size: var(--sheet-w, 100%) var(--sheet-h, 100%);
     background-position: var(--sheet-x, 0) var(--sheet-y, 0);
     background-repeat: no-repeat;
-    opacity: 0.8;
+    filter: blur(var(--glow-rim-blur));
+    --edge:
+      rgb(0 0 0 / var(--glow-rim-inner)),
+      rgb(0 0 0 / calc(var(--glow-rim-inner) * 0.4)) calc(var(--glow-rim-depth) * 0.35),
+      rgb(0 0 0 / calc(var(--glow-rim-inner) * 0.1)) calc(var(--glow-rim-depth) * 0.7),
+      transparent var(--glow-rim-depth);
+    --wash: rgb(0 0 0 / var(--glow-rim-wash));
+    --halo: rgb(0 0 0 / var(--glow-rim-outer));
+    mask:
+      linear-gradient(to right, var(--edge)) content-box add,
+      linear-gradient(to left, var(--edge)) content-box add,
+      linear-gradient(to bottom, var(--edge)) content-box add,
+      linear-gradient(to top, var(--edge)) content-box add,
+      linear-gradient(var(--wash) 0 0) content-box add,
+      linear-gradient(var(--halo) 0 0) border-box subtract,
+      linear-gradient(#000 0 0) content-box;
+    pointer-events: none;
   }
 
   /* A Froggy condition plate on glass: the paper edge feathers away so

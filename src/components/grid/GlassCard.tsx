@@ -8,60 +8,79 @@ import React, {
   useRef,
 } from "react";
 
-type RegisterChip = (chip: HTMLElement) => () => void;
+import { sheetProperties } from "../../lib/grid/sheet";
 
-const SheetContext = createContext<RegisterChip | null>(null);
+type RegisterRim = (element: HTMLElement) => () => void;
 
-/** Writes the card's size and the chip's offset within it onto the
- * chip, so its rim lines up with the card's (see .glass-chip). */
-function alignToSheet(card: HTMLElement, chip: HTMLElement): void {
-  const sheet = card.getBoundingClientRect();
-  const box = chip.getBoundingClientRect();
-  chip.style.setProperty("--sheet-w", `${sheet.width}px`);
-  chip.style.setProperty("--sheet-h", `${sheet.height}px`);
-  chip.style.setProperty("--sheet-x", `${sheet.left - box.left}px`);
-  chip.style.setProperty("--sheet-y", `${sheet.top - box.top}px`);
+const SheetContext = createContext<RegisterRim | null>(null);
+
+/** Writes the frame's size and origin, relative to each element, onto
+ * the elements, so their rims and glow are slices of one frame-sized
+ * sheet. */
+function alignToSheet(frame: HTMLElement, elements: Iterable<HTMLElement>): void {
+  const sheet = frame.getBoundingClientRect();
+  const measured = Array.from(
+    elements,
+    (element) =>
+      [element, sheetProperties(sheet, element.getBoundingClientRect())] as const,
+  );
+  for (const [element, properties] of measured) {
+    for (const [name, value] of Object.entries(properties)) {
+      element.style.setProperty(name, value);
+    }
+  }
+}
+
+/** Joins an element to the frame's sheet while it is mounted. Outside
+ * a GlassFrame the element's rim spans its own box. */
+function useRimSheet(ref: React.RefObject<HTMLElement | null>): void {
+  const register = useContext(SheetContext);
+
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element || !register) return;
+    return register(element);
+  }, [ref, register]);
 }
 
 /**
- * A rim card: one sheet of frosted glass. The chips inside it are
- * measured against the card's box, so the rim gradient runs
- * continuously across the card and its tiles.
+ * The grid frame, and the one sheet every rim border and glow is cut from.
+ * Each GlassCard and GlassChip inside registers here and is measured
+ * against the frame's box, so the colour of its light follows from
+ * where the element sits on the screen.
  */
-export const GlassCard: React.FC<React.ComponentPropsWithoutRef<"section">> = ({
-  className = "",
-  children,
-  ...rest
-}) => {
-  const cardRef = useRef<HTMLElement>(null);
-  const chips = useRef(new Set<HTMLElement>());
+export const GlassFrame: React.FC<{
+  children: React.ReactNode;
+  dataDay?: boolean;
+}> = ({ children, dataDay }) => {
+  const frameRef = useRef<HTMLElement>(null);
+  const elements = useRef(new Set<HTMLElement>());
   const observer = useRef<ResizeObserver | null>(null);
 
-  // Chips register from their own layout effects, which run before
-  // the card's, so the observer is created by whichever comes first.
+  // Cards and chips register from their own layout effects, which run
+  // before the frame's, so the observer is created by whichever comes
+  // first. Any observed box changing realigns them all.
   const observe = useCallback((element: HTMLElement) => {
     observer.current ??= new ResizeObserver(() => {
-      const card = cardRef.current;
-      if (!card) return;
-      for (const chip of chips.current) alignToSheet(card, chip);
+      if (frameRef.current) alignToSheet(frameRef.current, elements.current);
     });
     observer.current.observe(element);
   }, []);
 
-  const register = useCallback<RegisterChip>(
-    (chip) => {
-      chips.current.add(chip);
-      observe(chip);
+  const register = useCallback<RegisterRim>(
+    (element) => {
+      elements.current.add(element);
+      observe(element);
       return () => {
-        chips.current.delete(chip);
-        observer.current?.unobserve(chip);
+        elements.current.delete(element);
+        observer.current?.unobserve(element);
       };
     },
     [observe],
   );
 
   useLayoutEffect(() => {
-    if (cardRef.current) observe(cardRef.current);
+    if (frameRef.current) observe(frameRef.current);
     return () => {
       observer.current?.disconnect();
       observer.current = null;
@@ -70,10 +89,31 @@ export const GlassCard: React.FC<React.ComponentPropsWithoutRef<"section">> = ({
 
   return (
     <SheetContext value={register}>
-      <section ref={cardRef} className={`froggy-glass-card ${className}`} {...rest}>
+      <main
+        ref={frameRef}
+        className="dashboard-grid"
+        data-day={dataDay ? "true" : undefined}
+      >
         {children}
-      </section>
+      </main>
     </SheetContext>
+  );
+};
+
+/** A rim card: a pane of frosted glass whose border and glow show its
+ * slice of the frame's sheet. */
+export const GlassCard: React.FC<React.ComponentPropsWithoutRef<"section">> = ({
+  className = "",
+  children,
+  ...rest
+}) => {
+  const cardRef = useRef<HTMLElement>(null);
+  useRimSheet(cardRef);
+
+  return (
+    <section ref={cardRef} className={`froggy-glass-card ${className}`} {...rest}>
+      {children}
+    </section>
   );
 };
 
@@ -83,7 +123,8 @@ interface GlassChipProps {
   ref?: React.RefObject<HTMLDivElement | null>;
 }
 
-/** An interior tile of a GlassCard, cut from the card's own sheet. */
+/** An interior tile of a GlassCard, its border cut from the same
+ * frame-wide sheet as the card's. */
 export const GlassChip: React.FC<GlassChipProps> = ({
   className = "",
   children,
@@ -91,13 +132,7 @@ export const GlassChip: React.FC<GlassChipProps> = ({
 }) => {
   const ownRef = useRef<HTMLDivElement>(null);
   const chipRef = ref ?? ownRef;
-  const register = useContext(SheetContext);
-
-  useLayoutEffect(() => {
-    const chip = chipRef.current;
-    if (!chip || !register) return;
-    return register(chip);
-  }, [chipRef, register]);
+  useRimSheet(chipRef);
 
   return (
     <div ref={chipRef} className={`glass-chip ${className}`}>
