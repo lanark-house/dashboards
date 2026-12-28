@@ -3,7 +3,7 @@
 
 .app:
   image: node:22-bookworm
-  tags: [self-hosted, kata]
+  tags: [self-hosted, gvisor]
   variables:
     NEXT_TELEMETRY_DISABLED: "1"
     NODE_OPTIONS: "--max-old-space-size=3072"
