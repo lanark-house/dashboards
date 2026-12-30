@@ -347,7 +347,7 @@ const HOME_TEMPERATURE_ENTITY = "sensor.home_temperature";
 const HOME_HUMIDITY_ENTITY = "sensor.home_humidity";
 const GARAGE_TEMPERATURE_ENTITY = "sensor.garage_garage_habi_air_temperature";
 /** The ESPHome ANAVI thermometer in the recess behind the Frame TV. */
-const ENCLOSURE_TEMPERATURE_ENTITY = "sensor.frame_enclosure_enclosure_temperature";
+const ENCLOSURE_TEMPERATURE_ENTITY = "sensor.front_entry_frame_enclosure_enclosure_temperature";
 /** The companion app's Last Notification sensor on Colton's phone. */
 const LAST_NOTIFICATION_ENTITY = "sensor.pixel_6_pro_last_notification";
 
