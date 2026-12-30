@@ -59,6 +59,7 @@ export const TelemetryCard: React.FC<{ data: GridData | null }> = ({
             )}
             <Row label="Humidity">{temp(data.homeHumidity)}%</Row>
             <Row label="Garage">{temp(data.garageTemperature)}°</Row>
+            <Row label="Frame Enclosure">{temp(data.enclosureTemperature)}°</Row>
             <Row label="Lights">
               {data.lights.on} of {data.lights.total} on
             </Row>
