@@ -67,6 +67,7 @@ export const InformationGrid: React.FC = () => {
       <CameraRow cameras={data?.cameras ?? []} now={now ?? new Date()} />
       <ScheduleRow
         notifications={data?.notifications ?? []}
+        museMessage={data?.museMessage ?? null}
         now={now ?? new Date()}
         feedDown={!data}
       />

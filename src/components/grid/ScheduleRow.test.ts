@@ -7,9 +7,13 @@ import { ScheduleRow } from "./ScheduleRow";
 
 const NOW = new Date("2026-12-25T18:00:00.000Z");
 
-const render = (notifications: NotificationReading[], feedDown = false) =>
+const render = (
+  notifications: NotificationReading[],
+  feedDown = false,
+  museMessage: string | null = null,
+) =>
   renderToStaticMarkup(
-    createElement(ScheduleRow, { notifications, now: NOW, feedDown }),
+    createElement(ScheduleRow, { notifications, museMessage, now: NOW, feedDown }),
   );
 
 const reading = (fields: Partial<NotificationReading>): NotificationReading => ({
@@ -42,5 +46,21 @@ describe("ScheduleRow notifications", () => {
     expect(render([])).toContain("No notifications yet");
     expect(render([], true)).toContain("Home Assistant did not answer");
     expect(render([])).not.toContain("<li ");
+  });
+
+  it("pins the muse.ai message above the notifications", () => {
+    const html = render([reading({ title: "First" })], false, "Dinner at six");
+    expect(html).toMatch(/MUSE.*Dinner at six.*First/);
+  });
+
+  it("shows the muse.ai message alone when there are no notifications", () => {
+    const html = render([], false, "Dinner at six");
+    expect(html).toContain("Dinner at six");
+    expect(html).not.toContain("No notifications yet");
+  });
+
+  it("shows no muse.ai entry while the slot is empty", () => {
+    expect(render([])).not.toContain("MUSE");
+    expect(render([reading({ title: "First" })])).not.toContain("MUSE");
   });
 });
