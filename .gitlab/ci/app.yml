@@ -16,7 +16,9 @@
     paths:
       - .pnpm-store/
   before_script:
-    - corepack enable
+    - mkdir -p "$CI_PROJECT_DIR/.corepack-bin"
+    - corepack enable --install-directory "$CI_PROJECT_DIR/.corepack-bin"
+    - export PATH="$CI_PROJECT_DIR/.corepack-bin:$PATH"
     - corepack prepare pnpm@10.30.3 --activate
     - pnpm config set store-dir .pnpm-store
 
