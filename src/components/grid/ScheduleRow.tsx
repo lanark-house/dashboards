@@ -36,8 +36,20 @@ const NotificationItem: React.FC<{
   );
 };
 
+/** The muse.ai channel's message, badged apart from the phone's own. */
+const MuseMessageItem: React.FC<{ message: string }> = ({ message }) => (
+  <li className="flex w-full items-start gap-2.5">
+    <span className="grid-pill grid-pill--lavender shrink-0">MUSE</span>
+    <span className="min-w-0 break-words text-[14px] font-semibold leading-snug">
+      {message}
+    </span>
+  </li>
+);
+
 interface ScheduleRowProps {
   notifications: NotificationReading[];
+  /** Pinned above the notifications; null when the slot is empty. */
+  museMessage: string | null;
   now: Date;
   feedDown: boolean;
 }
@@ -45,11 +57,13 @@ interface ScheduleRowProps {
 /**
  * Row 4: recent phone notifications and community events. The
  * notifications are those the server has captured since it started;
+ * a muse.ai channel message is pinned above them while there is one;
  * the events card reads its own aggregated feed. Nothing is ever
  * invented to fill the space.
  */
 export const ScheduleRow: React.FC<ScheduleRowProps> = ({
   notifications,
+  museMessage,
   now,
   feedDown,
 }) => (
@@ -63,10 +77,11 @@ export const ScheduleRow: React.FC<ScheduleRowProps> = ({
         <div className="mb-2 text-[12px] font-bold uppercase tracking-[0.14em] text-[var(--grid-ink-muted)]">
           Phone · Notifications
         </div>
-        {notifications.length > 0 ? (
+        {museMessage !== null || notifications.length > 0 ? (
           // Items that do not fit wrap into a second column outside the
           // card, so the clipped edge never cuts through one.
           <ul className="flex min-h-0 flex-1 flex-col flex-wrap content-start gap-y-2.5 overflow-hidden">
+            {museMessage !== null && <MuseMessageItem message={museMessage} />}
             {notifications.map((notification, index) => (
               <NotificationItem
                 key={`${notification.receivedAt}-${index}`}

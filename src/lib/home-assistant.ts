@@ -101,6 +101,15 @@ function stateNumber(entity: HaState | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/** The entity's trimmed state, or null when it holds no text. */
+function stateString(entity: HaState | undefined): string | null {
+  if (!entity) return null;
+  const text = entity.state.trim();
+  return text === "" || text === "unavailable" || text === "unknown"
+    ? null
+    : text;
+}
+
 /**
  * One authenticated request to Home Assistant, or null when the
  * credentials are unset or the request fails. Callers degrade to
@@ -298,6 +307,8 @@ export interface GridData {
   cameras: CameraReading[];
   /** Recent phone notifications, newest first. */
   notifications: NotificationReading[];
+  /** The muse.ai channel's current message; null when it is empty. */
+  museMessage: string | null;
   fetchedAt: string;
 }
 
@@ -350,6 +361,8 @@ const GARAGE_TEMPERATURE_ENTITY = "sensor.garage_garage_habi_air_temperature";
 const ENCLOSURE_TEMPERATURE_ENTITY = "sensor.front_entry_frame_enclosure_enclosure_temperature";
 /** The companion app's Last Notification sensor on Colton's phone. */
 const LAST_NOTIFICATION_ENTITY = "sensor.pixel_6_pro_last_notification";
+/** The muse.ai channel: a single message slot, read and never written. */
+const MUSE_MESSAGE_ENTITY = "input_text.muse_ai";
 
 /** The entities and whole domains getGridData reads. */
 const GRID_ENTITIES = new Set([
@@ -362,6 +375,7 @@ const GRID_ENTITIES = new Set([
   GARAGE_TEMPERATURE_ENTITY,
   ENCLOSURE_TEMPERATURE_ENTITY,
   LAST_NOTIFICATION_ENTITY,
+  MUSE_MESSAGE_ENTITY,
   ...MOTION_SENSORS.map((sensor) => sensor.entityId),
   ...FRIGATE_TILES.flatMap((tile) => [
     tile.entityId,
@@ -517,6 +531,7 @@ export async function getGridData(): Promise<GridData | null> {
     motion,
     cameras,
     notifications: notifications.readings(),
+    museMessage: stateString(byId.get(MUSE_MESSAGE_ENTITY)),
     fetchedAt: new Date().toISOString(),
   };
 }
